@@ -1,0 +1,64 @@
+{
+  "splits": {
+    "train": {
+      "lines": 78,
+      "reference_characters": 4615,
+      "documents": [
+        "E_1448_0015",
+        "L_0922_0002",
+        "Tsum_0001_0019",
+        "Tsum_0001_0023"
+      ],
+      "exact_released_reference_matches": [],
+      "near_released_reference_matches": [],
+      "manifest_sha256": "442f0688e922420aef23311eaa1b4c7342ef0ece7e5f2a52e59a2711396b1ec0"
+    },
+    "val": {
+      "lines": 16,
+      "reference_characters": 695,
+      "documents": [
+        "PD_0002_0001"
+      ],
+      "exact_released_reference_matches": [],
+      "near_released_reference_matches": [],
+      "manifest_sha256": "553b9988a7f54a0b24ead1136cf271d03f89cd733ea6cfb05181b9316a5c31fc"
+    },
+    "test": {
+      "lines": 23,
+      "reference_characters": 1196,
+      "documents": [
+        "LD_0001_0001",
+        "Tsum_0001_0009",
+        "Tsum_0001_0010"
+      ],
+      "exact_released_reference_matches": [],
+      "near_released_reference_matches": [
+        {
+          "line_id": "recto-01",
+          "public_row_one_based": 35,
+          "edits": 1,
+          "max_length": 63,
+          "similarity": 0.9841269841269842
+        }
+      ],
+      "manifest_sha256": "07df053ba2172e6052d1aa89f261613a0e209f7d362f1dc5bd619410192c8698"
+    },
+    "sanskrit": {
+      "lines": 19,
+      "reference_characters": 803,
+      "documents": [
+        "FLAME"
+      ],
+      "exact_released_reference_matches": [],
+      "near_released_reference_matches": [],
+      "manifest_sha256": "eb479966826fca63284d5c746bbb856421ad777b79a1581a1b7516d6256fd030"
+    }
+  },
+  "unique_rgb_crops": 136,
+  "public_reference_rows": 310,
+  "public_csv_raw_edits": 777,
+  "public_csv_raw_ref_chars": 16982,
+  "public_reference_file_sha256": "f6e1c69c8376a7c78eea4366e6d06b8aa4e580fafd5226ea4279fe954ab348d9",
+  "paper_figure_1_document": "LD_0001_0001",
+  "scope": "Only the publicly released evaluation references can be searched. Training membership is unknown."
+}

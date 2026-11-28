@@ -1,0 +1,1313 @@
+{
+  "heidelberg": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 94,
+        "reference_characters": 695,
+        "cer": 0.13525179856115108,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.12554112554112554,
+        "five_candidate_oracle_cer": 0.11079136690647481,
+        "lines_oracle_improves": 12,
+        "five_candidate_exact_lines": 0,
+        "max_generated_tokens": 50
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 94,
+          "reference_characters": 695,
+          "cer": 0.13525179856115108,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.12554112554112554,
+          "five_candidate_oracle_cer": 0.11079136690647481,
+          "lines_oracle_improves": 12,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 50
+        }
+      },
+      "macro_document_cer": 0.13525179856115108,
+      "seconds": 437.053
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 172,
+        "reference_characters": 1196,
+        "cer": 0.14381270903010032,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.13486005089058525,
+        "five_candidate_oracle_cer": 0.12792642140468227,
+        "lines_oracle_improves": 14,
+        "five_candidate_exact_lines": 3,
+        "max_generated_tokens": 59
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 60,
+          "reference_characters": 821,
+          "cer": 0.0730816077953715,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.06862745098039216,
+          "five_candidate_oracle_cer": 0.057247259439707675,
+          "lines_oracle_improves": 9,
+          "five_candidate_exact_lines": 3,
+          "max_generated_tokens": 59
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 28,
+          "reference_characters": 128,
+          "cer": 0.21875,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.2125984251968504,
+          "five_candidate_oracle_cer": 0.203125,
+          "lines_oracle_improves": 1,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 59
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 84,
+          "reference_characters": 247,
+          "cer": 0.340080971659919,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.3220338983050847,
+          "five_candidate_oracle_cer": 0.32388663967611336,
+          "lines_oracle_improves": 4,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 39
+        }
+      },
+      "macro_document_cer": 0.21063752648509684,
+      "seconds": 762.547,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 112,
+        "reference_characters": 375,
+        "cer": 0.2986666666666667,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.2837465564738292,
+        "five_candidate_oracle_cer": 0.2826666666666667,
+        "lines_oracle_improves": 5,
+        "five_candidate_exact_lines": 0,
+        "max_generated_tokens": 59
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 292,
+        "reference_characters": 803,
+        "cer": 0.36363636363636365,
+        "exact_lines": 1,
+        "blank_lines": 0,
+        "compact_cer": 0.3601003764115433,
+        "five_candidate_oracle_cer": 0.3437110834371108,
+        "lines_oracle_improves": 11,
+        "five_candidate_exact_lines": 1,
+        "max_generated_tokens": 76
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 292,
+          "reference_characters": 803,
+          "cer": 0.36363636363636365,
+          "exact_lines": 1,
+          "blank_lines": 0,
+          "compact_cer": 0.3601003764115433,
+          "five_candidate_oracle_cer": 0.3437110834371108,
+          "lines_oracle_improves": 11,
+          "five_candidate_exact_lines": 1,
+          "max_generated_tokens": 76
+        }
+      },
+      "macro_document_cer": 0.36363636363636365,
+      "seconds": 476.315
+    }
+  },
+  "old_nepali": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 120,
+        "reference_characters": 695,
+        "cer": 0.17266187050359713,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.1544011544011544,
+        "max_generated_tokens": 54
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 120,
+          "reference_characters": 695,
+          "cer": 0.17266187050359713,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.1544011544011544,
+          "max_generated_tokens": 54
+        }
+      },
+      "macro_document_cer": 0.17266187050359713,
+      "seconds": 483.462
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 202,
+        "reference_characters": 1196,
+        "cer": 0.1688963210702341,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.16539440203562342,
+        "max_generated_tokens": 63
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 67,
+          "reference_characters": 821,
+          "cer": 0.08160779537149818,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.0784313725490196,
+          "max_generated_tokens": 63
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 45,
+          "reference_characters": 128,
+          "cer": 0.3515625,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.3464566929133858,
+          "max_generated_tokens": 61
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 90,
+          "reference_characters": 247,
+          "cer": 0.3643724696356275,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.3686440677966102,
+          "max_generated_tokens": 42
+        }
+      },
+      "macro_document_cer": 0.2658475883357086,
+      "seconds": 1219.755,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 135,
+        "reference_characters": 375,
+        "cer": 0.36,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.3608815426997245,
+        "max_generated_tokens": 61
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 310,
+        "reference_characters": 803,
+        "cer": 0.386052303860523,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.383939774153074,
+        "max_generated_tokens": 84
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 310,
+          "reference_characters": 803,
+          "cer": 0.386052303860523,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.383939774153074,
+          "max_generated_tokens": 84
+        }
+      },
+      "macro_document_cer": 0.386052303860523,
+      "seconds": 501.856
+    }
+  },
+  "old_base": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 127,
+        "reference_characters": 695,
+        "cer": 0.18273381294964028,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.18181818181818182,
+        "five_candidate_oracle_cer": 0.15827338129496402,
+        "lines_oracle_improves": 11,
+        "five_candidate_exact_lines": 0,
+        "max_generated_tokens": 53
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 127,
+          "reference_characters": 695,
+          "cer": 0.18273381294964028,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.18181818181818182,
+          "five_candidate_oracle_cer": 0.15827338129496402,
+          "lines_oracle_improves": 11,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 53
+        }
+      },
+      "macro_document_cer": 0.18273381294964028,
+      "seconds": 434.176
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 274,
+        "reference_characters": 1196,
+        "cer": 0.22909698996655517,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.22137404580152673,
+        "five_candidate_oracle_cer": 0.20735785953177258,
+        "lines_oracle_improves": 15,
+        "five_candidate_exact_lines": 1,
+        "max_generated_tokens": 69
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 88,
+          "reference_characters": 821,
+          "cer": 0.1071863580998782,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.1017156862745098,
+          "five_candidate_oracle_cer": 0.09135200974421437,
+          "lines_oracle_improves": 9,
+          "five_candidate_exact_lines": 1,
+          "max_generated_tokens": 62
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 53,
+          "reference_characters": 128,
+          "cer": 0.4140625,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.4094488188976378,
+          "five_candidate_oracle_cer": 0.40625,
+          "lines_oracle_improves": 1,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 69
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 133,
+          "reference_characters": 247,
+          "cer": 0.5384615384615384,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.5338983050847458,
+          "five_candidate_oracle_cer": 0.4898785425101215,
+          "lines_oracle_improves": 5,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 42
+        }
+      },
+      "macro_document_cer": 0.3532367988538055,
+      "seconds": 502.693,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 186,
+        "reference_characters": 375,
+        "cer": 0.496,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.4903581267217631,
+        "five_candidate_oracle_cer": 0.4613333333333333,
+        "lines_oracle_improves": 6,
+        "five_candidate_exact_lines": 0,
+        "max_generated_tokens": 69
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 346,
+        "reference_characters": 803,
+        "cer": 0.43088418430884184,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.42785445420326224,
+        "five_candidate_oracle_cer": 0.41344956413449563,
+        "lines_oracle_improves": 11,
+        "five_candidate_exact_lines": 0,
+        "max_generated_tokens": 91
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 346,
+          "reference_characters": 803,
+          "cer": 0.43088418430884184,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.42785445420326224,
+          "five_candidate_oracle_cer": 0.41344956413449563,
+          "lines_oracle_improves": 11,
+          "five_candidate_exact_lines": 0,
+          "max_generated_tokens": 91
+        }
+      },
+      "macro_document_cer": 0.43088418430884184,
+      "seconds": 257.721
+    }
+  },
+  "flame": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 243,
+        "reference_characters": 695,
+        "cer": 0.3496402877697842,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.35064935064935066
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 243,
+          "reference_characters": 695,
+          "cer": 0.3496402877697842,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.35064935064935066
+        }
+      },
+      "macro_document_cer": 0.3496402877697842,
+      "seconds": 198.21
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 536,
+        "reference_characters": 1196,
+        "cer": 0.44816053511705684,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.4393553859202714
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 259,
+          "reference_characters": 821,
+          "cer": 0.315468940316687,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.31004901960784315
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 85,
+          "reference_characters": 128,
+          "cer": 0.6640625,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6614173228346457
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 192,
+          "reference_characters": 247,
+          "cer": 0.7773279352226721,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.7669491525423728
+        }
+      },
+      "macro_document_cer": 0.5856197918464531,
+      "seconds": 243.141,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 277,
+        "reference_characters": 375,
+        "cer": 0.7386666666666667,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.7300275482093664
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 236,
+        "reference_characters": 803,
+        "cer": 0.29389788293897884,
+        "exact_lines": 1,
+        "blank_lines": 0,
+        "compact_cer": 0.28858218318695106
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 236,
+          "reference_characters": 803,
+          "cer": 0.29389788293897884,
+          "exact_lines": 1,
+          "blank_lines": 0,
+          "compact_cer": 0.28858218318695106
+        }
+      },
+      "macro_document_cer": 0.29389788293897884,
+      "seconds": 200.058
+    }
+  },
+  "midf_head": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 244,
+        "reference_characters": 695,
+        "cer": 0.3510791366906475,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.3492063492063492
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 244,
+          "reference_characters": 695,
+          "cer": 0.3510791366906475,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.3492063492063492
+        }
+      },
+      "macro_document_cer": 0.3510791366906475,
+      "seconds": 16.472
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 446,
+        "reference_characters": 1196,
+        "cer": 0.3729096989966555,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.3638676844783715
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 189,
+          "reference_characters": 821,
+          "cer": 0.23020706455542023,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.22549019607843138
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 83,
+          "reference_characters": 128,
+          "cer": 0.6484375,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6456692913385826
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 174,
+          "reference_characters": 247,
+          "cer": 0.7044534412955465,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.690677966101695
+        }
+      },
+      "macro_document_cer": 0.5276993352836555,
+      "seconds": 35.99,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 257,
+        "reference_characters": 375,
+        "cer": 0.6853333333333333,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6749311294765841
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 337,
+        "reference_characters": 803,
+        "cer": 0.41967621419676215,
+        "exact_lines": 1,
+        "blank_lines": 0,
+        "compact_cer": 0.41530740276035133
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 337,
+          "reference_characters": 803,
+          "cer": 0.41967621419676215,
+          "exact_lines": 1,
+          "blank_lines": 0,
+          "compact_cer": 0.41530740276035133
+        }
+      },
+      "macro_document_cer": 0.41967621419676215,
+      "seconds": 24.788
+    }
+  },
+  "midf": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 317,
+        "reference_characters": 695,
+        "cer": 0.45611510791366905,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.45454545454545453
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 317,
+          "reference_characters": 695,
+          "cer": 0.45611510791366905,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.45454545454545453
+        }
+      },
+      "macro_document_cer": 0.45611510791366905,
+      "seconds": 19.953
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 517,
+        "reference_characters": 1196,
+        "cer": 0.4322742474916388,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.42408821034775235
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 205,
+          "reference_characters": 821,
+          "cer": 0.2496954933008526,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.24509803921568626
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 109,
+          "reference_characters": 128,
+          "cer": 0.8515625,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8503937007874016
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 203,
+          "reference_characters": 247,
+          "cer": 0.8218623481781376,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8135593220338984
+        }
+      },
+      "macro_document_cer": 0.6410401138263301,
+      "seconds": 32.853,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 312,
+        "reference_characters": 375,
+        "cer": 0.832,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8264462809917356
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 279,
+        "reference_characters": 803,
+        "cer": 0.34744707347447074,
+        "exact_lines": 1,
+        "blank_lines": 1,
+        "compact_cer": 0.342534504391468
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 279,
+          "reference_characters": 803,
+          "cer": 0.34744707347447074,
+          "exact_lines": 1,
+          "blank_lines": 1,
+          "compact_cer": 0.342534504391468
+        }
+      },
+      "macro_document_cer": 0.34744707347447074,
+      "seconds": 29.081
+    }
+  },
+  "crnn": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 436,
+        "reference_characters": 695,
+        "cer": 0.6273381294964029,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6262626262626263
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 436,
+          "reference_characters": 695,
+          "cer": 0.6273381294964029,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6262626262626263
+        }
+      },
+      "macro_document_cer": 0.6273381294964029,
+      "seconds": 1.355
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 822,
+        "reference_characters": 1196,
+        "cer": 0.6872909698996655,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6759966072943172
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 510,
+          "reference_characters": 821,
+          "cer": 0.6211936662606578,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6090686274509803
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 99,
+          "reference_characters": 128,
+          "cer": 0.7734375,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.7716535433070866
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 213,
+          "reference_characters": 247,
+          "cer": 0.8623481781376519,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8559322033898306
+        }
+      },
+      "macro_document_cer": 0.7523264481327699,
+      "seconds": 1.271,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 312,
+        "reference_characters": 375,
+        "cer": 0.832,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8264462809917356
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 717,
+        "reference_characters": 803,
+        "cer": 0.8929016189290162,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8732747804265998
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 717,
+          "reference_characters": 803,
+          "cer": 0.8929016189290162,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8732747804265998
+        }
+      },
+      "macro_document_cer": 0.8929016189290162,
+      "seconds": 3.635
+    }
+  },
+  "paddle_dev": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 479,
+        "reference_characters": 695,
+        "cer": 0.6892086330935252,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6868686868686869
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 479,
+          "reference_characters": 695,
+          "cer": 0.6892086330935252,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6868686868686869
+        }
+      },
+      "macro_document_cer": 0.6892086330935252,
+      "seconds": 4.35
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 807,
+        "reference_characters": 1196,
+        "cer": 0.6747491638795987,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6700593723494487
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 447,
+          "reference_characters": 821,
+          "cer": 0.5444579780755177,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.5416666666666666
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 125,
+          "reference_characters": 128,
+          "cer": 0.9765625,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.9763779527559056
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 235,
+          "reference_characters": 247,
+          "cer": 0.951417004048583,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.9491525423728814
+        }
+      },
+      "macro_document_cer": 0.8241458273747003,
+      "seconds": 4.631,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 360,
+        "reference_characters": 375,
+        "cer": 0.96,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.9586776859504132
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 513,
+        "reference_characters": 803,
+        "cer": 0.638854296388543,
+        "exact_lines": 1,
+        "blank_lines": 0,
+        "compact_cer": 0.6361355081555834
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 513,
+          "reference_characters": 803,
+          "cer": 0.638854296388543,
+          "exact_lines": 1,
+          "blank_lines": 0,
+          "compact_cer": 0.6361355081555834
+        }
+      },
+      "macro_document_cer": 0.638854296388543,
+      "seconds": 3.505
+    }
+  },
+  "htrvt": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 551,
+        "reference_characters": 695,
+        "cer": 0.7928057553956834,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.7922077922077922
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 551,
+          "reference_characters": 695,
+          "cer": 0.7928057553956834,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.7922077922077922
+        }
+      },
+      "macro_document_cer": 0.7928057553956834,
+      "seconds": 38.811
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 1006,
+        "reference_characters": 1196,
+        "cer": 0.8411371237458194,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8388464800678541
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 679,
+          "reference_characters": 821,
+          "cer": 0.8270401948842875,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8259803921568627
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 106,
+          "reference_characters": 128,
+          "cer": 0.828125,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8267716535433071
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 221,
+          "reference_characters": 247,
+          "cer": 0.8947368421052632,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8898305084745762
+        }
+      },
+      "macro_document_cer": 0.8499673456631834,
+      "seconds": 49.788,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 327,
+        "reference_characters": 375,
+        "cer": 0.872,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8677685950413223
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 691,
+        "reference_characters": 803,
+        "cer": 0.8605230386052304,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.8594730238393977
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 691,
+          "reference_characters": 803,
+          "cer": 0.8605230386052304,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.8594730238393977
+        }
+      },
+      "macro_document_cer": 0.8605230386052304,
+      "seconds": 32.785
+    }
+  },
+  "tesseract": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 601,
+        "reference_characters": 695,
+        "cer": 0.8647482014388489,
+        "exact_lines": 0,
+        "blank_lines": 7,
+        "compact_cer": 0.847041847041847
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 601,
+          "reference_characters": 695,
+          "cer": 0.8647482014388489,
+          "exact_lines": 0,
+          "blank_lines": 7,
+          "compact_cer": 0.847041847041847
+        }
+      },
+      "macro_document_cer": 0.8647482014388489,
+      "seconds": 5.459
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 772,
+        "reference_characters": 1196,
+        "cer": 0.6454849498327759,
+        "exact_lines": 0,
+        "blank_lines": 5,
+        "compact_cer": 0.6183206106870229
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 418,
+          "reference_characters": 821,
+          "cer": 0.5091352009744214,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.4730392156862745
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 128,
+          "reference_characters": 128,
+          "cer": 1.0,
+          "exact_lines": 0,
+          "blank_lines": 2,
+          "compact_cer": 1.0
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 226,
+          "reference_characters": 247,
+          "cer": 0.9149797570850202,
+          "exact_lines": 0,
+          "blank_lines": 3,
+          "compact_cer": 0.9152542372881356
+        }
+      },
+      "macro_document_cer": 0.8080383193531473,
+      "seconds": 8.378,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 354,
+        "reference_characters": 375,
+        "cer": 0.944,
+        "exact_lines": 0,
+        "blank_lines": 5,
+        "compact_cer": 0.9449035812672176
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 609,
+        "reference_characters": 803,
+        "cer": 0.7584059775840598,
+        "exact_lines": 0,
+        "blank_lines": 2,
+        "compact_cer": 0.7377666248431619
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 609,
+          "reference_characters": 803,
+          "cer": 0.7584059775840598,
+          "exact_lines": 0,
+          "blank_lines": 2,
+          "compact_cer": 0.7377666248431619
+        }
+      },
+      "macro_document_cer": 0.7584059775840598,
+      "seconds": 10.338
+    }
+  },
+  "paddle_vl": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 1451,
+        "reference_characters": 695,
+        "cer": 2.0877697841726617,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 2.0634920634920637,
+        "generation_limit_stops": 3,
+        "max_generated_tokens": 512
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 1451,
+          "reference_characters": 695,
+          "cer": 2.0877697841726617,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 2.0634920634920637,
+          "generation_limit_stops": 3,
+          "max_generated_tokens": 512
+        }
+      },
+      "macro_document_cer": 2.0877697841726617,
+      "seconds": 1238.39
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 5864,
+        "reference_characters": 1196,
+        "cer": 4.903010033444816,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 4.840542832909245,
+        "generation_limit_stops": 9,
+        "max_generated_tokens": 512
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 1974,
+          "reference_characters": 821,
+          "cer": 2.404384896467722,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 2.388480392156863,
+          "generation_limit_stops": 3,
+          "max_generated_tokens": 512
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 686,
+          "reference_characters": 128,
+          "cer": 5.359375,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 4.3700787401574805,
+          "generation_limit_stops": 1,
+          "max_generated_tokens": 512
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 3204,
+          "reference_characters": 247,
+          "cer": 12.97165991902834,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 13.572033898305085,
+          "generation_limit_stops": 5,
+          "max_generated_tokens": 512
+        }
+      },
+      "macro_document_cer": 6.911806605165354,
+      "seconds": 1903.047,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 3890,
+        "reference_characters": 375,
+        "cer": 10.373333333333333,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 10.352617079889807,
+        "generation_limit_stops": 6,
+        "max_generated_tokens": 512
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 551,
+        "reference_characters": 803,
+        "cer": 0.6861768368617683,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.6624843161856964,
+        "generation_limit_stops": 0,
+        "max_generated_tokens": 99
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 551,
+          "reference_characters": 803,
+          "cer": 0.6861768368617683,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.6624843161856964,
+          "generation_limit_stops": 0,
+          "max_generated_tokens": 99
+        }
+      },
+      "macro_document_cer": 0.6861768368617683,
+      "seconds": 1114.375
+    }
+  },
+  "sano": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "edits": 280,
+        "reference_characters": 695,
+        "cer": 0.4028776978417266,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.38672438672438675
+      },
+      "documents": {
+        "PD_0002_0001": {
+          "lines": 16,
+          "edits": 280,
+          "reference_characters": 695,
+          "cer": 0.4028776978417266,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.38672438672438675
+        }
+      },
+      "macro_document_cer": 0.4028776978417266,
+      "seconds": 0.696
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "edits": 607,
+        "reference_characters": 1196,
+        "cer": 0.5075250836120402,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.4910941475826972
+      },
+      "documents": {
+        "LD_0001_0001": {
+          "lines": 14,
+          "edits": 322,
+          "reference_characters": 821,
+          "cer": 0.392204628501827,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.37745098039215685
+        },
+        "Tsum_0001_0009": {
+          "lines": 2,
+          "edits": 92,
+          "reference_characters": 128,
+          "cer": 0.71875,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.7007874015748031
+        },
+        "Tsum_0001_0010": {
+          "lines": 7,
+          "edits": 193,
+          "reference_characters": 247,
+          "cer": 0.7813765182186235,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.7711864406779662
+        }
+      },
+      "macro_document_cer": 0.6307770489068169,
+      "seconds": 0.736,
+      "without_royal_grant": {
+        "lines": 9,
+        "edits": 285,
+        "reference_characters": 375,
+        "cer": 0.76,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.7465564738292011
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "edits": 416,
+        "reference_characters": 803,
+        "cer": 0.5180572851805728,
+        "exact_lines": 0,
+        "blank_lines": 0,
+        "compact_cer": 0.5119196988707654
+      },
+      "documents": {
+        "FLAME": {
+          "lines": 19,
+          "edits": 416,
+          "reference_characters": 803,
+          "cer": 0.5180572851805728,
+          "exact_lines": 0,
+          "blank_lines": 0,
+          "compact_cer": 0.5119196988707654
+        }
+      },
+      "macro_document_cer": 0.5180572851805728,
+      "seconds": 0.632
+    }
+  }
+}

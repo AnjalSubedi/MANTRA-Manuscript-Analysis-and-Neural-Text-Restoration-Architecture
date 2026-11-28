@@ -16,6 +16,8 @@ Fine-tuning used 78 labeled lines from four manuscripts. The pilot held out thre
 
 [Full results and evaluation protocol](docs/stage2_htr/crnn_ctc_results.md) · [Machine-readable metrics](results/crnn_ctc/metrics.json) · [Pilot reproduction](experiments/manuscript_pilot/README.md)
 
+The [recognizer benchmark](docs/research/recognizer_evaluation.md) compares 12 configurations on shared Old Nepali and Sanskrit line crops and documents the source-overlap audit and correction experiments.
+
 ## Setup
 
 Use Python 3.13 with the pinned dependencies. Run these commands from the repository root.

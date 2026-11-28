@@ -1,0 +1,422 @@
+{
+  "heidelberg": {
+    "val": {
+      "insert": 29,
+      "total_edits": 94,
+      "touches_devanagari_vowel_sign": 23,
+      "touches_virama": 13,
+      "touches_punctuation": 3,
+      "touches_space_or_format": 7,
+      "replace": 51,
+      "delete": 14,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 40,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 89,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 216,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 18,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 24,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 0,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "replace": 95,
+      "total_edits": 172,
+      "touches_devanagari_vowel_sign": 36,
+      "touches_virama": 27,
+      "touches_punctuation": 13,
+      "touches_space_or_format": 14,
+      "delete": 51,
+      "insert": 26,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 80,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 68,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 336,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 25,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 125,
+          "reference": 128
+        }
+      }
+    }
+  },
+  "old_base": {
+    "val": {
+      "insert": 39,
+      "total_edits": 127,
+      "touches_devanagari_vowel_sign": 40,
+      "touches_virama": 17,
+      "touches_punctuation": 2,
+      "touches_space_or_format": 2,
+      "delete": 13,
+      "replace": 75,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 39,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 87,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 210,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 18,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 24,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 2,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "replace": 167,
+      "total_edits": 274,
+      "touches_devanagari_vowel_sign": 70,
+      "touches_virama": 39,
+      "touches_punctuation": 31,
+      "touches_space_or_format": 17,
+      "insert": 36,
+      "delete": 71,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 72,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 68,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 315,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 24,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 119,
+          "reference": 128
+        }
+      }
+    }
+  },
+  "old_nepali": {
+    "val": {
+      "replace": 61,
+      "total_edits": 120,
+      "touches_devanagari_vowel_sign": 26,
+      "touches_virama": 16,
+      "touches_punctuation": 6,
+      "touches_space_or_format": 13,
+      "insert": 44,
+      "delete": 15,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 40,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 88,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 212,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 19,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 24,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 0,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "replace": 121,
+      "total_edits": 202,
+      "touches_devanagari_vowel_sign": 50,
+      "touches_virama": 29,
+      "touches_punctuation": 15,
+      "touches_space_or_format": 9,
+      "delete": 57,
+      "insert": 24,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 75,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 70,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 327,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 25,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 121,
+          "reference": 128
+        }
+      }
+    }
+  },
+  "midf_head": {
+    "val": {
+      "replace": 130,
+      "total_edits": 244,
+      "touches_devanagari_vowel_sign": 49,
+      "touches_virama": 41,
+      "touches_punctuation": 2,
+      "touches_space_or_format": 2,
+      "delete": 103,
+      "insert": 11,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 9,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 80,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 191,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 15,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 22,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 0,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "delete": 245,
+      "total_edits": 446,
+      "touches_devanagari_vowel_sign": 118,
+      "touches_virama": 72,
+      "touches_punctuation": 22,
+      "touches_space_or_format": 17,
+      "replace": 174,
+      "insert": 27,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 31,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 65,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 272,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 19,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 109,
+          "reference": 128
+        }
+      }
+    }
+  },
+  "crnn": {
+    "val": {
+      "replace": 206,
+      "total_edits": 436,
+      "touches_devanagari_vowel_sign": 118,
+      "touches_virama": 36,
+      "touches_punctuation": 3,
+      "touches_space_or_format": 4,
+      "delete": 218,
+      "insert": 12,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 14,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 68,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 133,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 12,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 18,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 0,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "replace": 420,
+      "total_edits": 822,
+      "touches_devanagari_vowel_sign": 283,
+      "touches_virama": 136,
+      "touches_punctuation": 28,
+      "touches_space_or_format": 29,
+      "delete": 326,
+      "insert": 76,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 35,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 31,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 139,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 14,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 52,
+          "reference": 128
+        }
+      }
+    }
+  },
+  "sano": {
+    "val": {
+      "replace": 151,
+      "total_edits": 280,
+      "touches_devanagari_vowel_sign": 74,
+      "touches_virama": 38,
+      "touches_punctuation": 2,
+      "touches_space_or_format": 16,
+      "delete": 108,
+      "insert": 21,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 13,
+          "reference": 45
+        },
+        "aa": {
+          "matched": 79,
+          "reference": 91
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 164,
+          "reference": 227
+        },
+        "long_i": {
+          "matched": 12,
+          "reference": 20
+        },
+        "short_i": {
+          "matched": 22,
+          "reference": 26
+        },
+        "danda": {
+          "matched": 0,
+          "reference": 2
+        }
+      }
+    },
+    "test": {
+      "replace": 297,
+      "total_edits": 607,
+      "touches_devanagari_vowel_sign": 153,
+      "touches_virama": 86,
+      "touches_punctuation": 24,
+      "touches_space_or_format": 43,
+      "delete": 263,
+      "insert": 47,
+      "reference_mark_retention": {
+        "virama": {
+          "matched": 40,
+          "reference": 95
+        },
+        "short_i": {
+          "matched": 64,
+          "reference": 72
+        },
+        "all_devanagari_vowel_signs": {
+          "matched": 228,
+          "reference": 358
+        },
+        "long_i": {
+          "matched": 19,
+          "reference": 26
+        },
+        "aa": {
+          "matched": 75,
+          "reference": 128
+        }
+      }
+    }
+  }
+}

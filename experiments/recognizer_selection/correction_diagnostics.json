@@ -1,0 +1,338 @@
+{
+  "heidelberg": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "reference_characters": 695,
+        "raw_edits": 94,
+        "reranked_edits": 91,
+        "reranked_cer": 0.13093525179856116,
+        "oracle_edits": 77,
+        "oracle_cer": 0.11079136690647481,
+        "compatible_top1_lines": 15,
+        "eligible_lines": 15,
+        "unique_candidates": 76,
+        "compatible_unique_candidates": 72,
+        "changed_lines": 12,
+        "changed_helped": 6,
+        "changed_harmed": 2,
+        "changed_tied": 4,
+        "previously_matching_reference_positions_lost": 5,
+        "new_matching_reference_positions_gained": 4,
+        "review_by_disagreement": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 23,
+          "fraction_of_raw_edits_flagged": 0.24468085106382978,
+          "reference_characters_on_reviewed_lines": 169,
+          "retained_cer": 0.13498098859315588
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 35,
+          "fraction_of_raw_edits_flagged": 0.3723404255319149,
+          "reference_characters_on_reviewed_lines": 188,
+          "retained_cer": 0.11637080867850098
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 28,
+          "fraction_of_raw_edits_flagged": 0.2978723404255319,
+          "reference_characters_on_reviewed_lines": 201,
+          "retained_cer": 0.13360323886639677
+        }
+      }
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "reference_characters": 1196,
+        "raw_edits": 172,
+        "reranked_edits": 167,
+        "reranked_cer": 0.13963210702341136,
+        "oracle_edits": 153,
+        "oracle_cer": 0.12792642140468227,
+        "compatible_top1_lines": 16,
+        "eligible_lines": 16,
+        "unique_candidates": 112,
+        "compatible_unique_candidates": 78,
+        "changed_lines": 13,
+        "changed_helped": 8,
+        "changed_harmed": 3,
+        "changed_tied": 2,
+        "previously_matching_reference_positions_lost": 11,
+        "new_matching_reference_positions_gained": 6,
+        "review_by_disagreement": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 61,
+          "fraction_of_raw_edits_flagged": 0.3546511627906977,
+          "reference_characters_on_reviewed_lines": 220,
+          "retained_cer": 0.11372950819672131
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 77,
+          "fraction_of_raw_edits_flagged": 0.4476744186046512,
+          "reference_characters_on_reviewed_lines": 212,
+          "retained_cer": 0.09654471544715447
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 43,
+          "fraction_of_raw_edits_flagged": 0.25,
+          "reference_characters_on_reviewed_lines": 386,
+          "retained_cer": 0.15925925925925927
+        }
+      },
+      "without_royal_grant": {
+        "lines": 9,
+        "reference_characters": 375,
+        "raw_edits": 112,
+        "reranked_edits": 111,
+        "reranked_cer": 0.296,
+        "oracle_edits": 106,
+        "oracle_cer": 0.2826666666666667,
+        "compatible_top1_lines": 9,
+        "eligible_lines": 9,
+        "unique_candidates": 45,
+        "compatible_unique_candidates": 45,
+        "changed_lines": 9,
+        "changed_helped": 4,
+        "changed_harmed": 3,
+        "changed_tied": 2,
+        "previously_matching_reference_positions_lost": 11,
+        "new_matching_reference_positions_gained": 2,
+        "review_by_disagreement": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 28,
+          "fraction_of_raw_edits_flagged": 0.25,
+          "reference_characters_on_reviewed_lines": 89,
+          "retained_cer": 0.2937062937062937
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 44,
+          "fraction_of_raw_edits_flagged": 0.39285714285714285,
+          "reference_characters_on_reviewed_lines": 127,
+          "retained_cer": 0.27419354838709675
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 35,
+          "fraction_of_raw_edits_flagged": 0.3125,
+          "reference_characters_on_reviewed_lines": 174,
+          "retained_cer": 0.38308457711442784
+        }
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "reference_characters": 803,
+        "raw_edits": 292,
+        "reranked_edits": 288,
+        "reranked_cer": 0.3586550435865504,
+        "oracle_edits": 276,
+        "oracle_cer": 0.3437110834371108,
+        "compatible_top1_lines": 9,
+        "eligible_lines": 9,
+        "unique_candidates": 92,
+        "compatible_unique_candidates": 43,
+        "changed_lines": 5,
+        "changed_helped": 3,
+        "changed_harmed": 0,
+        "changed_tied": 2,
+        "previously_matching_reference_positions_lost": 0,
+        "new_matching_reference_positions_gained": 5,
+        "review_by_disagreement": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 14,
+          "fraction_of_raw_edits_flagged": 0.04794520547945205,
+          "reference_characters_on_reviewed_lines": 22,
+          "retained_cer": 0.3559539052496799
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 85,
+          "fraction_of_raw_edits_flagged": 0.2910958904109589,
+          "reference_characters_on_reviewed_lines": 198,
+          "retained_cer": 0.3421487603305785
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 140,
+          "fraction_of_raw_edits_flagged": 0.4794520547945205,
+          "reference_characters_on_reviewed_lines": 437,
+          "retained_cer": 0.41530054644808745
+        }
+      }
+    }
+  },
+  "old_base": {
+    "val": {
+      "all": {
+        "lines": 16,
+        "reference_characters": 695,
+        "raw_edits": 127,
+        "reranked_edits": 122,
+        "reranked_cer": 0.17553956834532375,
+        "oracle_edits": 110,
+        "oracle_cer": 0.15827338129496402,
+        "compatible_top1_lines": 11,
+        "eligible_lines": 11,
+        "unique_candidates": 80,
+        "compatible_unique_candidates": 55,
+        "changed_lines": 8,
+        "changed_helped": 4,
+        "changed_harmed": 3,
+        "changed_tied": 1,
+        "previously_matching_reference_positions_lost": 4,
+        "new_matching_reference_positions_gained": 6,
+        "review_by_disagreement": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 26,
+          "fraction_of_raw_edits_flagged": 0.2047244094488189,
+          "reference_characters_on_reviewed_lines": 151,
+          "retained_cer": 0.18566176470588236
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 45,
+          "fraction_of_raw_edits_flagged": 0.3543307086614173,
+          "reference_characters_on_reviewed_lines": 185,
+          "retained_cer": 0.1607843137254902
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 4,
+          "edits_on_reviewed_lines": 30,
+          "fraction_of_raw_edits_flagged": 0.23622047244094488,
+          "reference_characters_on_reviewed_lines": 201,
+          "retained_cer": 0.19635627530364372
+        }
+      }
+    },
+    "test": {
+      "all": {
+        "lines": 23,
+        "reference_characters": 1196,
+        "raw_edits": 274,
+        "reranked_edits": 268,
+        "reranked_cer": 0.22408026755852842,
+        "oracle_edits": 248,
+        "oracle_cer": 0.20735785953177258,
+        "compatible_top1_lines": 14,
+        "eligible_lines": 13,
+        "unique_candidates": 112,
+        "compatible_unique_candidates": 62,
+        "changed_lines": 8,
+        "changed_helped": 5,
+        "changed_harmed": 3,
+        "changed_tied": 0,
+        "previously_matching_reference_positions_lost": 5,
+        "new_matching_reference_positions_gained": 5,
+        "review_by_disagreement": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 123,
+          "fraction_of_raw_edits_flagged": 0.4489051094890511,
+          "reference_characters_on_reviewed_lines": 217,
+          "retained_cer": 0.15423901940755874
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 130,
+          "fraction_of_raw_edits_flagged": 0.4744525547445255,
+          "reference_characters_on_reviewed_lines": 239,
+          "retained_cer": 0.15047021943573669
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 6,
+          "edits_on_reviewed_lines": 60,
+          "fraction_of_raw_edits_flagged": 0.21897810218978103,
+          "reference_characters_on_reviewed_lines": 389,
+          "retained_cer": 0.265179677819083
+        }
+      },
+      "without_royal_grant": {
+        "lines": 9,
+        "reference_characters": 375,
+        "raw_edits": 186,
+        "reranked_edits": 180,
+        "reranked_cer": 0.48,
+        "oracle_edits": 173,
+        "oracle_cer": 0.4613333333333333,
+        "compatible_top1_lines": 3,
+        "eligible_lines": 3,
+        "unique_candidates": 45,
+        "compatible_unique_candidates": 13,
+        "changed_lines": 3,
+        "changed_helped": 3,
+        "changed_harmed": 0,
+        "changed_tied": 0,
+        "previously_matching_reference_positions_lost": 2,
+        "new_matching_reference_positions_gained": 3,
+        "review_by_disagreement": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 72,
+          "fraction_of_raw_edits_flagged": 0.3870967741935484,
+          "reference_characters_on_reviewed_lines": 93,
+          "retained_cer": 0.40425531914893614
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 59,
+          "fraction_of_raw_edits_flagged": 0.3172043010752688,
+          "reference_characters_on_reviewed_lines": 106,
+          "retained_cer": 0.4721189591078067
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 3,
+          "edits_on_reviewed_lines": 69,
+          "fraction_of_raw_edits_flagged": 0.3709677419354839,
+          "reference_characters_on_reviewed_lines": 174,
+          "retained_cer": 0.582089552238806
+        }
+      }
+    },
+    "sanskrit": {
+      "all": {
+        "lines": 19,
+        "reference_characters": 803,
+        "raw_edits": 346,
+        "reranked_edits": 341,
+        "reranked_cer": 0.4246575342465753,
+        "oracle_edits": 332,
+        "oracle_cer": 0.41344956413449563,
+        "compatible_top1_lines": 4,
+        "eligible_lines": 4,
+        "unique_candidates": 95,
+        "compatible_unique_candidates": 27,
+        "changed_lines": 2,
+        "changed_helped": 2,
+        "changed_harmed": 0,
+        "changed_tied": 0,
+        "previously_matching_reference_positions_lost": 0,
+        "new_matching_reference_positions_gained": 3,
+        "review_by_disagreement": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 19,
+          "fraction_of_raw_edits_flagged": 0.05491329479768786,
+          "reference_characters_on_reviewed_lines": 22,
+          "retained_cer": 0.4186939820742638
+        },
+        "review_by_cross_model_disagreement": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 35,
+          "fraction_of_raw_edits_flagged": 0.10115606936416185,
+          "reference_characters_on_reviewed_lines": 45,
+          "retained_cer": 0.4102902374670185
+        },
+        "review_by_predicted_length": {
+          "reviewed_lines": 5,
+          "edits_on_reviewed_lines": 171,
+          "fraction_of_raw_edits_flagged": 0.49421965317919075,
+          "reference_characters_on_reviewed_lines": 433,
+          "retained_cer": 0.47297297297297297
+        }
+      }
+    }
+  }
+}
