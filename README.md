@@ -45,11 +45,14 @@ The trainer records validation CER and saves `best.pt`, `last.pt`, and `metrics.
 
 | Location | Contents |
 | --- | --- |
-| [`src/manuscripts/`](src/manuscripts/) | [Line segmentation and crop review](docs/manuscript_segmentation.md) |
+| [`configs/`](configs/) | Synthetic data, segmentation collection overrides, and CRNN–CTC training configs |
+| [`src/manuscripts/`](src/manuscripts/) | [Line segmentation, archival collection layout, and crop approval](docs/manuscript_segmentation.md) |
 | [`src/stage1_dataset/`](src/stage1_dataset/) | [Synthetic Devanagari data generation and repair](docs/stage1_synthetic/data_workflows.md) |
 | [`src/stage2_htr/`](src/stage2_htr/) | Recognition models, training, evaluation, and data loading |
 | [`experiments/manuscript_pilot/`](experiments/manuscript_pilot/) | Document split, crop geometry, and pilot preparation |
+| [`experiments/recognizer_selection/`](experiments/recognizer_selection/) | 12-model recognizer benchmark, overlap audit, and correction diagnostics |
 | [`results/crnn_ctc/`](results/crnn_ctc/) | Aggregate CRNN–CTC results and epoch histories |
+| [`docs/MANTRA_HANDOFF.md`](docs/MANTRA_HANDOFF.md) | End-to-end project status, verified counts, and research roadmap |
 | [`tests/`](tests/) | CPU tests for data, segmentation, and recognition |
 
 Source corpora, scans, transcriptions, and generated checkpoints are local run inputs and outputs. Dataset release documentation records the review policy, and the manuscript source notes describe access and provenance. [Synthetic release](data/stage1_synthetic/README.md) · [Manuscript sources](docs/research/manuscript_dataset_sources.md)

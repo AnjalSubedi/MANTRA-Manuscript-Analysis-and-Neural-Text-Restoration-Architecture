@@ -10,8 +10,11 @@ import logging
 import urllib.request
 import urllib.error
 import math
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile, mkdtemp
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 import numpy as np
 
 def calculate_readability_metrics(pil_img):
@@ -183,6 +186,44 @@ def calculate_sha256(filepath):
             sha256_hash.update(byte_block)
     return sha256_hash.hexdigest()
 
+@contextmanager
+def atomic_output(path, **options):
+    """Write a complete file beside its destination before replacing it."""
+    stream = NamedTemporaryFile(dir=Path(path).parent, delete=False, **options)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            yield stream
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def cached_render(path, fingerprint):
+    """Read a generated PNG only when its embedded render inputs match."""
+    try:
+        with Image.open(path) as image:
+            record = json.loads(image.info.get("mantra_render", "{}"))
+            if record.get("fingerprint") == fingerprint:
+                return render_metadata(image, record["renderer"], record["degradation"])
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        pass
+    return None
+
+
+def render_metadata(image, renderer, degradation):
+    risk, score, _, _ = calculate_readability_metrics(image)
+    return {
+        "renderer": renderer,
+        "difficulty_bucket": degradation.get("difficulty_bucket", "easy"),
+        "readability_score_estimate": score,
+        "degradation_parameters_json": json.dumps(degradation),
+        "width": image.width,
+        "height": image.height,
+        "unreadable_risk": "true" if risk else "false",
+    }
+
+
 def ensure_fonts(font_dir, metadata_dir):
     """
     Downloads fonts if missing, verifies integrity via SHA-256,
@@ -258,8 +299,8 @@ def main():
     parser = argparse.ArgumentParser(description="MANTRA Synthetic Devanagari Image Generation")
     parser.add_argument("--limit", type=int, default=None, help="Limit total images to generate")
     parser.add_argument("--split", type=str, default="all", choices=["train", "val", "test", "all"], help="Specify split to generate")
-    parser.add_argument("--smoke-test", action="store_true", help="Run in smoke-test mode generating ~300 images")
-    parser.add_argument("--overwrite", action="store_true", help="Overwrite existing generated images")
+    parser.add_argument("--smoke-test", action="store_true", help="Generate ~300 images in an isolated run directory")
+    parser.add_argument("--overwrite", action="store_true", help="Re-render images selected for this run")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility")
     parser.add_argument("--config", type=str, default="configs/stage1_synth100k_config.yaml", help="Path to config file")
     parser.add_argument("--renderer", type=str, default="chromium", choices=["chromium"], help="Layout renderer (strictly chromium)")
@@ -292,26 +333,18 @@ def main():
     metadata_dir = config["paths"]["metadata_dir"]
     report_dir = config["paths"]["report_dir"]
     label_dir = config["paths"]["label_dir"]
+    if args.smoke_test:
+        smoke_root = Path(image_dir) / "smoke_tests"
+        smoke_root.mkdir(parents=True, exist_ok=True)
+        image_dir = mkdtemp(prefix="smoke-", dir=smoke_root)
+        metadata_dir = report_dir = image_dir
+        logger.info("Smoke-test outputs: %s", image_dir)
     
     # Ensure folder structures
     os.makedirs(metadata_dir, exist_ok=True)
     os.makedirs(report_dir, exist_ok=True)
     for s in ["train", "val", "test"]:
         os.makedirs(os.path.join(image_dir, s), exist_ok=True)
-        
-    # Safely clear the directories if we are in overwrite mode or smoke test
-    if args.overwrite or args.smoke_test:
-        logger.info("Cleaning up existing synthetic images for a clean run...")
-        for s in ["train", "val", "test"]:
-            s_dir = os.path.join(image_dir, s)
-            if os.path.exists(s_dir):
-                for f_name in os.listdir(s_dir):
-                    f_path = os.path.join(s_dir, f_name)
-                    if os.path.isfile(f_path):
-                        try:
-                            os.remove(f_path)
-                        except Exception as e:
-                            logger.warning(f"Could not remove file {f_path}: {e}")
         
     # 2. Download and verify fonts
     ensure_fonts(font_dir, metadata_dir)
@@ -333,6 +366,7 @@ def main():
     if not available_fonts:
         logger.critical("No fonts available in data/stage1_synthetic/fonts/.")
         sys.exit(1)
+    font_hashes = {path: calculate_sha256(path) for path in available_fonts}
         
     # 3. Shaping QA Support and Safeguards
     pango_available = False
@@ -585,61 +619,66 @@ def main():
         if is_composed:
             degradation_family = "composed"
             deg_level = -1
-            img_filename = f"{split}_{line_id}_{font_slug}_composed.png"
+            degradation_slug = "composed"
         else:
             degradation_family = "single"
-            deg_level = int(degradation_profile.split("_")[0][1:])
-            img_filename = f"{split}_{line_id}_{font_slug}_{degradation_profile.split('_')[0]}.png"
-            
-        img_relative_path = os.path.join(image_dir, split, img_filename)
-        img_absolute_path = os.path.abspath(img_relative_path)
-        
-        # Overwrite check
-        if os.path.exists(img_absolute_path) and not args.overwrite:
-            try:
-                with Image.open(img_absolute_path) as existing_img:
-                    w, h = existing_img.size
-                    risk, readability_score, _, _ = calculate_readability_metrics(existing_img)
-                    risk_str = "true" if risk else "false"
+            degradation_slug = degradation_profile.split("_")[0]
+            deg_level = int(degradation_slug[1:])
+
+        render_inputs = {
+            "version": 1,
+            "text": text,
+            "font_sha256": font_hashes[font_path],
+            "font_size": font_size,
+            "padding": padding,
+            "renderer": renderer_pref,
+            "degradation_profile": degradation_profile,
+            "target_difficulty": target_diff,
+            "seed": seed + idx,
+            "allow_unreadable_risk": args.allow_unreadable_risk,
+        }
+        fingerprint = hashlib.sha256(json.dumps(render_inputs, sort_keys=True).encode("utf-8")).hexdigest()
+        image_id = f"{split}_{line_id}_{font_slug}_{degradation_slug}_{fingerprint[:24]}"
+        image_path = Path(image_dir) / split / f"{image_id}.png"
+        try:
+            metadata_path = Path(os.path.relpath(image_path)).as_posix()
+        except ValueError:
+            metadata_path = image_path.resolve().as_posix()
+
+        metadata = {
+            "image_id": image_id,
+            "line_id": line_id,
+            "image_path": metadata_path,
+            "text": text,
+            "source_text_original": source_text_original,
+            "source_text_normalized": source_text_normalized,
+            "source_text_rendered": source_text_rendered,
+            "digit_normalization_applied": digit_normalization_applied,
+            "source_id": source_id,
+            "source_file": source_file,
+            "split": split,
+            "font_name": font_name,
+            "font_path": font_path,
+            "font_group": font_group,
+            "font_size": font_size,
+            "degradation_profile": degradation_profile,
+            "degradation_family": degradation_family,
+            "degradation_level": deg_level,
+            "text_length": len(text),
+            "has_danda": row["has_danda"],
+            "has_double_danda": row["has_double_danda"],
+            "has_digit": row["has_digit"],
+            "has_conjunct": row["has_conjunct"],
+            "seed": seed + idx,
+            "render_status": "success",
+            "domain": row.get("domain", ""),
+        }
+        if not args.overwrite and image_path.is_file():
+            previous = cached_render(image_path, fingerprint)
+            if previous is not None:
+                metadata_rows.append({**metadata, **previous})
                 generated_count += 1
-                metadata_rows.append({
-                    "image_id": Path(img_filename).stem,
-                    "line_id": line_id,
-                    "image_path": os.path.relpath(img_absolute_path, os.getcwd()).replace("\\", "/"),
-                    "text": text,
-                    "source_text_original": source_text_original,
-                    "source_text_normalized": source_text_normalized,
-                    "source_text_rendered": source_text_rendered,
-                    "digit_normalization_applied": digit_normalization_applied,
-                    "source_id": source_id,
-                    "source_file": source_file,
-                    "split": split,
-                    "font_name": font_name,
-                    "font_path": font_path,
-                    "font_group": font_group,
-                    "font_size": font_size,
-                    "renderer": "chromium",
-                    "degradation_profile": degradation_profile,
-                    "degradation_family": degradation_family,
-                    "difficulty_bucket": target_diff,
-                    "readability_score_estimate": readability_score,
-                    "degradation_level": deg_level,
-                    "degradation_parameters_json": "{}",
-                    "width": w,
-                    "height": h,
-                    "text_length": len(text),
-                    "has_danda": row["has_danda"],
-                    "has_double_danda": row["has_double_danda"],
-                    "has_digit": row["has_digit"],
-                    "has_conjunct": row["has_conjunct"],
-                    "seed": seed + idx,
-                    "render_status": "success",
-                    "unreadable_risk": risk_str,
-                    "domain": row.get("domain", "")
-                })
                 continue
-            except Exception:
-                pass
                 
         # Render clean text line
         clean_img, renderer_used, render_status, status_reason = render_text_line(
@@ -759,50 +798,14 @@ def main():
                 skip_reasons["degraded_blank_image"] = skip_reasons.get("degraded_blank_image", 0) + 1
                 continue
                 
-            # Save final image
-            degraded_img.save(img_absolute_path, "PNG")
-            w, h = degraded_img.size
-            
-            risk, readability_score, _, _ = calculate_readability_metrics(degraded_img)
-            risk_str = "true" if risk else "false"
-            
-            difficulty_bucket = deg_params.get("difficulty_bucket", "easy")
-            
-            metadata_rows.append({
-                "image_id": Path(img_filename).stem,
-                "line_id": line_id,
-                "image_path": os.path.relpath(img_absolute_path, os.getcwd()).replace("\\", "/"),
-                "text": text,
-                "source_text_original": source_text_original,
-                "source_text_normalized": source_text_normalized,
-                "source_text_rendered": source_text_rendered,
-                "digit_normalization_applied": digit_normalization_applied,
-                "source_id": source_id,
-                "source_file": source_file,
-                "split": split,
-                "font_name": font_name,
-                "font_path": font_path,
-                "font_group": font_group,
-                "font_size": font_size,
-                "renderer": renderer_used,
-                "degradation_profile": degradation_profile,
-                "degradation_family": degradation_family,
-                "difficulty_bucket": difficulty_bucket,
-                "readability_score_estimate": readability_score,
-                "degradation_level": deg_level,
-                "degradation_parameters_json": json.dumps(deg_params),
-                "width": w,
-                "height": h,
-                "text_length": len(text),
-                "has_danda": row["has_danda"],
-                "has_double_danda": row["has_double_danda"],
-                "has_digit": row["has_digit"],
-                "has_conjunct": row["has_conjunct"],
-                "seed": seed + idx,
-                "render_status": "success",
-                "unreadable_risk": risk_str,
-                "domain": row.get("domain", "")
-            })
+            result = render_metadata(degraded_img, renderer_used, deg_params)
+            png_info = PngInfo()
+            png_info.add_itxt("mantra_render", json.dumps({
+                "fingerprint": fingerprint, "renderer": renderer_used, "degradation": deg_params,
+            }))
+            with atomic_output(image_path, mode="wb") as stream:
+                degraded_img.save(stream, format="PNG", pnginfo=png_info)
+            metadata_rows.append({**metadata, **result})
             generated_count += 1
         except Exception as e:
             logger.error(f"Save error for line {line_id}: {e}")
@@ -810,7 +813,7 @@ def main():
             skip_reasons[f"save_error_{type(e).__name__}"] = skip_reasons.get(f"save_error_{type(e).__name__}", 0) + 1
             
     # 7. Save metadata CSV
-    with open(metadata_csv_path, "w", newline="", encoding="utf-8") as csvfile:
+    with atomic_output(metadata_csv_path, mode="w", newline="", encoding="utf-8") as csvfile:
         fieldnames = [
             "image_id", "line_id", "image_path", "text", "source_text_original", "source_text_normalized", "source_text_rendered", "digit_normalization_applied",
             "source_id", "source_file",

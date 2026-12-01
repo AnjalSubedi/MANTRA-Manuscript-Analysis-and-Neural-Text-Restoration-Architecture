@@ -9,8 +9,12 @@ env/
 build/
 dist/
 
-# Large dataset outputs
+# Local manuscript sources and generated line data
+/Manuscript/
 /Nepali manuscripts with transcription/
+/data/stage2_htr/manuscript_lines/
+
+# Large dataset outputs
 data/raw_manuscripts/
 data/segmented_manuscripts/
 data/processed/
@@ -42,6 +46,7 @@ checkpoints/
 # Scratch files
 scratch/
 /tmp/
+/Results for report/
 
 # OS/editor
 .DS_Store

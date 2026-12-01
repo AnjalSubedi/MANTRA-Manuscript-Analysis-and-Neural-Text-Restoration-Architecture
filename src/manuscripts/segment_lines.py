@@ -23,8 +23,13 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
+if __package__:
+    from .archive_layout import archival_layout
+else:
+    from archive_layout import archival_layout
 
-VERSION = "3"
+
+VERSION = "4"
 SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp", ".jp2", ".j2k"}
 
 
@@ -500,22 +505,32 @@ def detect_layout(image, override):
 
 
 def gap_path(gray, left, right, upper_headline, lower_headline, ink_threshold, *,
-             symmetric=False, protect_ink=False):
+             symmetric=False, protect_ink=False, offsets=None):
     """Find a low-ink path between neighbouring lines in native coordinates."""
     pitch = lower_headline - upper_headline
     if pitch < 4:
         raise ValueError("Line spacing is too small")
-    low = upper_headline + max(2, round(pitch * (0.12 if symmetric else 0.42)))
+    floor_fraction, center_fraction = (0.12, 0.50) if symmetric else (0.42, 0.83)
+    if offsets is not None:
+        floor_fraction, center_fraction = 0.28, 0.69
+    low = upper_headline + max(2, round(pitch * floor_fraction))
     high = lower_headline - 1
-    center = upper_headline + pitch * (0.50 if symmetric else 0.83)
-    patch = gray[low:high, left:right].astype(np.float32)
+    center = upper_headline + pitch * center_fraction
+    columns = np.arange(left, right)
+    if offsets is None:
+        patch = gray[low:high, left:right].astype(np.float32)
+    else:
+        sample_rows = np.arange(low, high)[:, None] + offsets[None, :]
+        valid = (sample_rows >= 0) & (sample_rows < gray.shape[0])
+        patch = gray[sample_rows.clip(0, gray.shape[0] - 1), columns[None, :]].astype(np.float32)
+        patch[~valid] = 0
     if not patch.size:
         raise ValueError("Empty corridor between lines")
     ink = (patch < ink_threshold).astype(np.float32)
     darkness = np.maximum(0, ink_threshold + 40 - patch) / 80
     distance = (np.arange(low, high)[:, None] - center) / max(pitch, 1)
     cost = 180 * ink + darkness + 18 * distance ** 2
-    if protect_ink:
+    if protect_ink and offsets is None:
         # A seam is the edge between two rows. Penalize splitting a stroke much
         # more than keeping ink in the first row of the next crop.
         above = gray[low - 1:high - 1, left:right] < ink_threshold
@@ -539,9 +554,11 @@ def gap_path(gray, left, right, upper_headline, lower_headline, ink_threshold, *
         seam[column] = position + low
         if column:
             position = int(history[position, column])
-    hits = gray[seam, np.arange(left, right)] < ink_threshold
-    if protect_ink:
-        hits &= gray[seam - 1, np.arange(left, right)] < ink_threshold
+    if offsets is not None:
+        seam += offsets
+    hits = gray[seam.clip(0, gray.shape[0] - 1), columns] < ink_threshold
+    if protect_ink and offsets is None:
+        hits &= gray[seam - 1, columns] < ink_threshold
     return seam, float(hits.mean())
 
 
@@ -583,7 +600,7 @@ def has_handwriting_evidence(contrast, upper, lower, pitch, image_top):
     return stronger >= weaker * 0.60
 
 
-def crop_polygon(image, left, right, top, bottom):
+def crop_polygon(image, left, right, top, bottom, *, compact=False):
     """Extract unchanged source pixels inside an exclusive-bottom polygon mask."""
     width, height = image.size
     if not (0 <= left < right <= width):
@@ -593,19 +610,241 @@ def crop_polygon(image, left, right, top, bottom):
     if np.any(top < 0) or np.any(bottom > height) or np.any(top >= bottom):
         raise ValueError("Crossing or out-of-image boundaries")
     min_y, max_y = int(np.min(top)), int(np.max(bottom))
-    source = np.asarray(image)[min_y:max_y, left:right]
+    source = np.asarray(image.crop((left, min_y, right, max_y)))
     rows = np.arange(min_y, max_y)[:, None]
     mask = (rows >= top[None, :]) & (rows < bottom[None, :])
     result = np.full(source.shape, 255, dtype=np.uint8)
     result[mask] = source[mask]
-    polygon = [[left + index, int(value)] for index, value in enumerate(top)]
-    polygon += [[left + index, int(bottom[index])] for index in range(right - left - 1, -1, -1)]
+
+    def vertices(boundary):
+        columns = np.arange(right - left)
+        if compact and len(columns) > 2:
+            columns = columns[np.r_[True, np.diff(boundary, n=2) != 0, True]]
+        return [[left + int(column), int(boundary[column])] for column in columns]
+
+    polygon = vertices(top) + vertices(bottom)[::-1]
     return Image.fromarray(result), [left, min_y, right, max_y], polygon
+
+
+def refine_boundary(gray, columns, expected, radius, threshold):
+    start = (expected - radius).clip(0, gray.shape[0] - 1)
+    corridor_rows = (start + np.arange(2 * radius + 1)[:, None]).clip(max=gray.shape[0] - 1)
+    corridor = gray[corridor_rows, columns]
+    seam, fraction = gap_path(corridor, 0, len(columns), 0, len(corridor), threshold, symmetric=True)
+    return corridor_rows[seam, np.arange(len(columns))], fraction
+
+
+def guided_boundaries(image, guide):
+    """Refine reviewed separator guides against local ink at the scan's resolution."""
+    if guide["size"] != list(image.size):
+        raise ValueError("Guided boundaries apply to a different scan size")
+    x = np.asarray(guide["x"], dtype=int)
+    y = np.asarray(guide["boundaries"], dtype=float)
+    if (len(x) < 2 or np.any(np.diff(x) <= 0) or not 0 <= x[0] < x[-1] <= image.width
+            or y.ndim != 2 or y.shape[0] < 2 or y.shape[1] != len(x)
+            or not np.isfinite(y).all() or np.min(y) < 0 or np.max(y) > image.height
+            or np.any(np.diff(y, axis=0) <= 0)):
+        raise ValueError("Guides must be ordered and contained in the original scan")
+    left, right = int(x[0]), int(x[-1])
+    columns = np.arange(left, right)
+    gray = np.asarray(image.convert("L"))
+    threshold = guide.get("threshold", 233)
+    if guide.get("local_contrast", True):
+        gray = 255 - cv2.subtract(cv2.GaussianBlur(gray, (0, 0), sigmaX=9), gray)
+    radius = int(guide.get("radius", 8))
+    if radius < 2:
+        raise ValueError("Guide search radius must be at least two pixels")
+    boundaries, crossings = [], []
+    for index, row in enumerate(y):
+        expected = np.rint(np.interp(columns, x, row)).astype(np.int32)
+        if 0 < index < len(y) - 1:
+            expected, fraction = refine_boundary(gray, columns, expected, radius, threshold)
+            crossings.append(fraction)
+        boundaries.append(expected)
+    spans = [guide.get("spans", {}).get(str(i), [left, right]) for i in range(1, len(boundaries))]
+    layout = {"roi": [left, int(boundaries[0].min()), right, int(boundaries[-1].max())],
+              "method": "guided", "ink_threshold": threshold}
+    return layout, boundaries, crossings, spans, []
+
+
+def plan_region(image, override):
+    if "guides" in override:
+        return guided_boundaries(image, override["guides"])
+    archival = override.get("archival_scan", False)
+    if archival:
+        layout, gray, region, rows, offsets = archival_layout(image, override)
+    else:
+        layout = detect_layout(image, override)
+        gray = detection_gray(image)
+        region = layout.get("detection_region") or layout["roi"]
+        rows = layout["headlines"]
+        offsets = None
+        if "detection_region" in layout:
+            gray = folio_detection_gray(gray, region)
+    threshold = layout["ink_threshold"]
+    flags = []
+    left, top, right, bottom = layout["roi"]
+    if override.get("check_outer_edges"):
+        x0, y0, x1, y1 = region
+        contrast = gray if archival or "detection_region" in layout else folio_detection_gray(gray, region)
+        ink = contrast[y0:y1, x0:x1] < (threshold if archival else 243)
+        edges = {"left": ink[:, :3], "top": ink[:3, :], "right": ink[:, -3:], "bottom": ink[-3:, :]}
+        for name, edge in edges.items():
+            if edge.mean() > 0.025:
+                flags.append(f"Detected ink near the {name} edge of the text region")
+    boundaries = [np.full(right - left, top, dtype=np.int32)]
+    crossings = []
+    native_contrast = None
+    if archival:
+        ax0, _, ax1, _ = region
+        aw, ah = layout["analysis_size"]
+        native_x = (np.arange(ax0, ax1) + 0.5) * image.width / aw - 0.5
+        columns = np.arange(left, right)
+        if len(rows) > 1 and image.height > 1.4 * ah:
+            pixels = np.asarray(image.crop((left, top, right, bottom)).convert("L"))
+            window = max(9, min(51, round(image.width / aw * 11) | 1))
+            native_contrast = 255 - cv2.subtract(cv2.blur(pixels, (window, window)), pixels)
+            radius = max(2, min(round(2.2 * image.height / ah), round(layout["pitch"] * 0.13)))
+    for upper, lower in zip(rows, rows[1:]):
+        if archival:
+            seam, fraction = gap_path(gray, ax0, ax1, upper, lower, threshold, offsets=offsets)
+            native_y = (seam + 0.5) * image.height / ah - 0.5
+            seam = np.rint(np.interp(columns, native_x, native_y)).astype(np.int32)
+            if native_contrast is not None:
+                refined, fraction = refine_boundary(native_contrast, columns - left, seam - top, radius, threshold - 2)
+                seam = refined + top
+            if np.any((seam <= top) | (seam >= bottom)):
+                flags.append("A separator reaches the writing block edge; check for clipped strokes")
+            seam = seam.clip(top + 1, bottom - 1)
+        else:
+            seam, fraction = gap_path(gray, left, right, upper, lower, threshold,
+                                      symmetric="detection_region" in layout)
+        boundaries.append(seam)
+        crossings.append(fraction)
+    boundaries.append(np.full(right - left, bottom, dtype=np.int32))
+    if len(rows) > 2:
+        spacing = np.diff(rows)
+        median = float(np.median(spacing))
+        if spacing.min() < median * 0.65 or spacing.max() > median * 1.4:
+            flags.append("Irregular spacing: inspect for a missed or extra line")
+    return layout, boundaries, crossings, [(left, right)] * len(rows), flags
+
+
+def _export_archival_page(image, normalization, path, destination, override, binding, scan, source_checksum):
+    """Export an archival or guided page using v4 collection layout planning."""
+    record = {
+        "source_file": str(path.resolve()), "source_sha256": source_checksum or digest(path),
+        **normalization, "page_id": scan.stem, "binding": binding,
+        "review_status": "pending", "flags": list(override.get("review_notes", [])), "lines": [],
+        "scope": "Main text block; marginal notes and folio numbers need separate review",
+        "coordinate_system": "Normalized PNG pixels, top-left origin, exclusive right/bottom bbox",
+    }
+    if "rotation_degrees" in normalization:
+        record["source_coordinate_system"] = "Encoded source raster, top-left origin, image-edge coordinates"
+    overview = image.copy()
+    draw = ImageDraw.Draw(overview)
+    regions = override.get("regions")
+    plans, reason = [], None
+    if override.get("action") == "review_only":
+        reason = override.get("reason", "Manual layout decision required")
+    elif override.get("guide_source_sha256", record["source_sha256"]) != record["source_sha256"]:
+        reason = "Stored guides belong to a different source scan"
+    else:
+        try:
+            settings = [{**override, **region} for region in regions] if regions else [override]
+            plans = [plan_region(image, setting) for setting in settings]
+            layouts = [plan[0] for plan in plans]
+            if regions:
+                record["layouts"] = layouts
+            else:
+                record["layout"] = layouts[0]
+            count = sum(len(plan[3]) for plan in plans)
+            if "expected_line_count" in override:
+                minimum, maximum = override["expected_line_count"]
+                if not 1 <= minimum <= maximum:
+                    raise ValueError("expected_line_count must be a positive minimum and maximum")
+                if not minimum <= count <= maximum:
+                    reason = f"Detected {count} lines outside expected range {minimum}–{maximum}"
+            for layout, boundaries, _, spans, _ in plans:
+                left, _, right, _ = layout["roi"]
+                for (start, stop), (upper, lower) in zip(spans, zip(boundaries, boundaries[1:]), strict=True):
+                    if not left <= start < stop <= right or np.any(upper[start - left:stop - left] >= lower[start - left:stop - left]):
+                        raise ValueError("Planned line boundaries cross or leave the writing block")
+        except ValueError as error:
+            reason = str(error)
+    if reason is not None:
+        record["flags"].insert(0, reason)
+        record["status"] = "review_only"
+    else:
+        lines_dir = destination / "lines"
+        lines_dir.mkdir(exist_ok=True)
+        thumbnails = []
+        for region_index, (layout, boundaries, crossings, spans, flags) in enumerate(plans, 1):
+            record["flags"].extend(flags)
+            origin = layout["roi"][0]
+            compact = override.get("archival_scan", False) or "guides" in override
+            for index, (left, right) in enumerate(spans):
+                number = len(record["lines"]) + 1
+                columns = slice(left - origin, right - origin)
+                upper, lower = boundaries[index][columns], boundaries[index + 1][columns]
+                crop, box, polygon = crop_polygon(image, left, right, upper, lower, compact=compact)
+                filename = f"{scan.stem}_line{number:02d}.png"
+                crop.save(lines_dir / filename)
+                edge_hits = [0.0 if index == 0 else crossings[index - 1],
+                             0.0 if index == len(spans) - 1 else crossings[index]]
+                line_flags = []
+                if max(edge_hits) > 0:
+                    line_flags.append("Boundary crosses detected ink; inspect touching characters")
+                if max(edge_hits) > 0.003:
+                    record["flags"].append(f"Line {number}: boundary crosses detected ink")
+                guide_note = override.get("line_review_notes", {}).get(str(number))
+                if guide_note:
+                    line_flags.append(guide_note)
+                line = {
+                    "line_id": filename[:-4], "file": "lines/" + filename, "region": region_index,
+                    "sha256": digest(lines_dir / filename), "bbox_xyxy": box,
+                    "polygon_xy": polygon, "review_status": "pending", "flags": line_flags,
+                    "boundary_ink_fraction_top_bottom": edge_hits,
+                    "pixels": "Normalized RGB inside polygon; white outside; no spatial resampling",
+                }
+                if "rotation_degrees" in normalization:
+                    split = next(i for i in range(1, len(polygon)) if polygon[i][0] <= polygon[i - 1][0])
+                    edge_polygon = polygon[:split] + [(right, int(upper[-1])), (right, int(lower[-1]))] + polygon[split:]
+                    x0, y0, x1, y1 = box
+                    corners = [source_point(x, y, normalization) for x in (x0, x1) for y in (y0, y1)]
+                    xs, ys = zip(*corners)
+                    line.update(source_polygon_xy=[source_point(x, y, normalization) for x, y in edge_polygon],
+                                source_bbox_xyxy=[min(xs), min(ys), max(xs), max(ys)])
+                record["lines"].append(line)
+                draw.line([tuple(point) for point in polygon + [polygon[0]]], fill=(220, 35, 35),
+                          width=max(1, image.width // 800))
+                draw.text((min(right + 4, image.width - 35), int(np.mean(upper))),
+                          f"L{number:02d}", fill=(220, 35, 35), stroke_width=max(0, image.width // 2500))
+                crop.thumbnail((1400, 170), Image.Resampling.LANCZOS)
+                thumbnails.append((number, crop))
+        sheet = Image.new("RGB", (1460, sum(crop.height + 26 for _, crop in thumbnails)), "white")
+        sheet_draw = ImageDraw.Draw(sheet)
+        y = 0
+        for number, thumbnail in thumbnails:
+            sheet_draw.text((5, y + 4), f"L{number:02d}", fill="black")
+            sheet.paste(thumbnail, (50, y + 18))
+            y += thumbnail.height + 26
+        sheet.save(destination / "line_contact_sheet.jpg", quality=92)
+        record["status"] = "draft_segmented"
+    overview.thumbnail((1800, 1800), Image.Resampling.LANCZOS)
+    overview.save(destination / "page_review.jpg", quality=93)
+    record["flags"] = list(dict.fromkeys(record["flags"]))
+    record["artifacts"] = {file.relative_to(destination).as_posix(): digest(file)
+                           for file in destination.rglob("*") if file.is_file()}
+    atomic_json(destination / "page.json", record)
+    return record
 
 
 def export_page(path, destination, override, binding, scan=None, source_checksum=None):
     scan = scan or ScanPage(path, 0, 1, path.stem)
     image, normalization = normalize_scan(scan, destination, override.get("rotation_degrees", 0))
+    if override.get("archival_scan") or "guides" in override or "guide_source_sha256" in override:
+        return _export_archival_page(image, normalization, path, destination, override, binding, scan, source_checksum)
     record = {
         "source_file": str(path.resolve()), "source_sha256": source_checksum or digest(path),
         **normalization, "page_id": scan.stem, "binding": binding,
@@ -839,7 +1078,7 @@ def select_pages(paths, selection):
     return [available[number] for number in sorted(numbers)]
 
 
-def run(args):
+def run(args, overrides=None):
     source = args.input_dir.resolve()
     output = args.output_dir.resolve()
     if source == output or source in output.parents:
@@ -847,7 +1086,8 @@ def run(args):
     scans = select_pages(discover_pages(source), args.pages)
     if not scans:
         raise ValueError(f"No supported scan images found. Extensions: {', '.join(sorted(SUPPORTED_EXTENSIONS))}")
-    overrides = json.loads(args.overrides.read_text(encoding="utf-8")) if args.overrides else {}
+    if overrides is None:
+        overrides = json.loads(args.overrides.read_text(encoding="utf-8")) if args.overrides else {}
     binding = {"version": VERSION, "implementation_sha256": digest(Path(__file__)), "overrides": overrides}
     output.mkdir(parents=True, exist_ok=True)
     lock = output / ".segmentation.lock"

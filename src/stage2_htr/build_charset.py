@@ -12,6 +12,7 @@ import argparse
 import re
 import unicodedata
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import yaml
 from collections import Counter
 
@@ -128,7 +129,7 @@ def main():
     with open(args.manifest, "r", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for r_idx, row in enumerate(reader):
-            text = row.get("text", "")
+            text = row.get("text") or ""
             rows.append(row)
             
             if not text:
@@ -177,7 +178,7 @@ def main():
     unencodable_chars_count = 0
     
     for r_idx, row in enumerate(rows):
-        text = row.get("text", "")
+        text = row.get("text") or ""
         if not text:
             continue
             
@@ -241,7 +242,6 @@ def main():
     punc_freqs = {c: char_counts[c] for c in punctuation_chars}
     
     # Compile outputs
-    os.makedirs(args.output_dir, exist_ok=True)
     os.makedirs(args.report_dir, exist_ok=True)
     
     vocab_txt_path = os.path.join(args.output_dir, "charset_synth100k.txt")
@@ -249,27 +249,6 @@ def main():
     report_md_path = os.path.join(args.report_dir, "charset_synth100k_report.md")
     report_json_path = os.path.join(args.report_dir, "charset_synth100k_report.json")
     
-    # 1. Save charset_synth100k.txt (real characters one per line)
-    # Open with encoding utf-8 or utf-8-sig
-    with open(vocab_txt_path, "w", encoding="utf-8") as f:
-        for char in sorted_real_chars:
-            f.write(f"{char}\n")
-    print(f"Saved txt vocabulary to: {vocab_txt_path}")
-            
-    # 2. Save charset_synth100k.json
-    vocab_json_data = {
-        "blank_token": "<BLANK>",
-        "blank_id": 0,
-        "characters": sorted_real_chars,
-        "char_to_id": char_to_id,
-        "id_to_char": {str(k): v for k, v in id_to_char.items()},
-        "num_characters": num_characters,
-        "num_classes": num_classes
-    }
-    with open(vocab_json_path, "w", encoding="utf-8") as f:
-        json.dump(vocab_json_data, f, ensure_ascii=False, indent=2)
-    print(f"Saved json vocabulary to: {vocab_json_path}")
-        
     # Check overall QA status
     qa_passed = (
         blank_rows_count == 0 and
@@ -286,7 +265,7 @@ def main():
     qa_status_str = "PASS" if qa_passed else "FAIL"
     print(f"QA Overall Status: {qa_status_str}")
     
-    # 3. Save charset_synth100k_report.json
+    # Save charset_synth100k_report.json
     report_json_data = {
         "qa_status": qa_status_str,
         "total_manifest_rows": total_manifest_rows,
@@ -307,7 +286,7 @@ def main():
         json.dump(report_json_data, f, ensure_ascii=False, indent=2)
     print(f"Saved json report to: {report_json_path}")
         
-    # 4. Save charset_synth100k_report.md
+    # Save charset_synth100k_report.md
     with open(report_md_path, "w", encoding="utf-8-sig") as f:
         f.write(f"# MANTRA HTR Dataset Vocabulary QA Report\n\n")
         
@@ -387,7 +366,7 @@ def main():
         
         f.write(f"Verification check for first 3 rows in manifest:\n")
         for i in range(min(3, len(rows))):
-            orig_txt = rows[i].get("text", "")
+            orig_txt = rows[i].get("text") or ""
             enc = encode_text(orig_txt, char_to_id)
             dec = decode_ids(enc, id_to_char)
             f.write(f"- **Row {i+1}:**\n")
@@ -412,10 +391,29 @@ def main():
     print("=" * 80)
     
     if not qa_passed:
-        print("ERROR: QA checks failed! Check the output logs above.")
+        print("ERROR: QA failed. Vocabulary files were not published; see the reports.")
         sys.exit(1)
-    else:
-        print("SUCCESS: All QA checks passed successfully.")
+
+    vocab_json_data = {
+        "blank_token": "<BLANK>",
+        "blank_id": 0,
+        "characters": sorted_real_chars,
+        "char_to_id": char_to_id,
+        "id_to_char": {str(k): v for k, v in id_to_char.items()},
+        "num_characters": num_characters,
+        "num_classes": num_classes,
+    }
+    os.makedirs(args.output_dir, exist_ok=True)
+    with TemporaryDirectory(dir=args.output_dir, prefix=".charset-") as staging:
+        staged_txt = Path(staging) / Path(vocab_txt_path).name
+        staged_json = Path(staging) / Path(vocab_json_path).name
+        staged_txt.write_text("".join(f"{char}\n" for char in sorted_real_chars), encoding="utf-8")
+        staged_json.write_text(json.dumps(vocab_json_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        staged_txt.replace(vocab_txt_path)
+        staged_json.replace(vocab_json_path)
+    print(f"Saved txt vocabulary to: {vocab_txt_path}")
+    print(f"Saved json vocabulary to: {vocab_json_path}")
+    print("SUCCESS: All QA checks passed successfully.")
 
 if __name__ == "__main__":
     main()

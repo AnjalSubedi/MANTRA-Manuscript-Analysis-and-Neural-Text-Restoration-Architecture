@@ -396,6 +396,51 @@ def test_converted_page_publication_retries_a_transient_windows_lock(tmp_path, m
     assert (output / "pages/scan/normalized.png").exists()
 
 
+def test_archival_regions_keep_slanted_ink_and_number_in_reading_order(tmp_path):
+    from manuscripts.segment_collection import verify_crop
+
+    width, height = 320, 226
+    ink = np.full((height, width), 242, dtype=np.uint8)
+    for y in (30, 60, 139, 170):
+        for column in range(30, 280, 12):
+            shear = round((column - width / 2) * 0.08)
+            ink[y + shear:y + shear + 5, column:column + 9] = 30
+            ink[y + shear - 5:y + shear, column + 3:column + 6] = 30
+    source = tmp_path / "archival.png"
+    Image.fromarray(ink).save(source)
+    output = tmp_path / "page"
+    output.mkdir()
+    record = export_page(source, output, {
+        "archival_scan": True, "skew_degrees": 4.57,
+        "regions": [
+            {"roi_fraction": [0.06, 0.05, 0.94, 0.40], "headlines_fraction": [32 / height, 62 / height]},
+            {"roi_fraction": [0.06, 0.53, 0.94, 0.91], "headlines_fraction": [141 / height, 172 / height]},
+        ],
+    }, {})
+    assert record["status"] == "draft_segmented"
+    assert [line["region"] for line in record["lines"]] == [1, 1, 2, 2]
+    assert [line["line_id"] for line in record["lines"]] == [f"archival_line{i:02d}" for i in range(1, 5)]
+    rgb = Image.fromarray(ink).convert("RGB")
+    total_ink = 0
+    for line in record["lines"]:
+        crop = output / line["file"]
+        verify_crop(rgb, crop, line)
+        with Image.open(crop) as image:
+            total_ink += np.count_nonzero(np.asarray(image)[:, :, 0] == 30)
+    assert total_ink == np.count_nonzero(ink == 30)
+
+
+def test_saved_guide_does_not_apply_to_a_different_scan(tmp_path):
+    scan = tmp_path / "scan.png"
+    Image.new("RGB", (120, 60), "white").save(scan)
+    output = tmp_path / "page"
+    output.mkdir()
+    record = export_page(scan, output, {"archival_scan": True, "guide_source_sha256": "stale"}, {})
+    assert record["status"] == "review_only"
+    assert not record["lines"]
+    assert "different source" in record["flags"][0]
+
+
 def test_line_headlines_handles_negative_correlation_peaks_without_stop_iteration():
     # Profile with low periodic contrast where correlation peaks are <= 0
     profile = np.array([10, 10, 11, 10, 10, 11, 10, 10, 11, 10, 10, 10] * 5, dtype=float)

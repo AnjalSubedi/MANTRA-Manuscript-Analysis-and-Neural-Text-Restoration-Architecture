@@ -109,11 +109,13 @@ The pipeline features verification scripts and reports:
 ## 8. CLI Commands
 
 ### Run the Smoke Test
-Executes a 300-image sample run (with automated font downloads, shaping diagnostics, quality reports, and sample grids):
+
+The smoke test generates up to 300 images and prints its run directory. The images, default metadata CSV, and generation reports are stored together under `data/stage1_synthetic/images/smoke_tests/`. Set `$smokeRun` to the printed path before running the quality check and sample grids.
+
 ```powershell
-python src/stage1_dataset/generate_synthetic_images.py --smoke-test --limit 300 --split all --seed 42 --overwrite --renderer chromium
-python src/stage1_dataset/render_quality_check.py
-python src/stage1_dataset/make_sample_grids.py
+python src/stage1_dataset/generate_synthetic_images.py --smoke-test --limit 300 --split all --seed 42 --renderer chromium
+python src/stage1_dataset/render_quality_check.py --metadata "$smokeRun/synthetic_image_metadata.csv" --output-json "$smokeRun/render_quality_report.json" --output-md "$smokeRun/render_quality_summary.md"
+python src/stage1_dataset/make_sample_grids.py --metadata "$smokeRun/synthetic_image_metadata.csv" --output-dir "$smokeRun/sample_grids"
 ```
 
 ### Full Generation Command
@@ -121,6 +123,8 @@ Generates the complete pretraining dataset. If shaping support is missing, the g
 ```powershell
 python src/stage1_dataset/generate_synthetic_images.py --split all --seed 42
 ```
+
+The generator reuses PNGs that match the transcription and rendering settings. Changed inputs produce a new filename. Use the paths in the metadata CSV to find the current images. The `--overwrite` option re-renders the selected inputs.
 
 ## 9. Version Control Protection
 
