@@ -5,8 +5,7 @@ The reviewed release is `releases/label_review_v1/`, containing matching
 
 Status: active release `label_review_v1`; all final release QA passed.
 
-Use the paths in `configs/stage2_data_synth100k.yaml`. The flat `manifests/`,
-`vocab/` and `reports/` folders contain earlier snapshots. Never mix a release's
+Use the paths in `configs/stage2_data_synth100k.yaml`. Never mix a release's
 manifests with a different character mapping.
 
 The release contains 100,000 images (79,243 training, 12,649 validation and
@@ -22,10 +21,6 @@ python src/stage2_htr/build_charset.py
 python src/stage2_htr/inspect_dataset.py --num-samples 32
 python src/stage2_htr/inspect_dataset.py --check-all
 ```
-
-The full release check also has four partition reports under
-`outputs/label_verification_2026-10-27/loader_shards/`. Its aggregate binds the
-100,000 checked records to the exact manifest and metadata hashes.
 
 See [label verification and its limits](../../docs/development/label_review_release.md).
 
@@ -65,13 +60,20 @@ The active real-line release lives in the local `manuscript_lines/approval_v2/`
 folder (`approved_pairs.csv`, `approval_ledger.csv`, `summary.json`, review
 sheets, pixel-verified replacement crops, and audit tools). It carries forward
 the 312 earlier approvals from `manuscript_lines/approval_v1/` and expands
-verified coverage to 1,151 distinct line–transcription pairs across 67
-manuscripts. The manifest records the exact published or previously reviewed
+verified coverage to **1,685 distinct line–transcription pairs across 87
+manuscripts**. The manifest records the exact published or previously reviewed
 text for each approved crop, along with earlier pilot assignments in
 `previous_pilot_split`; newly approved rows remain unassigned until the
 manuscript-level research split is locked.
 
-Rebuild and verify the v2 manifest from its saved evidence:
+For convenient browsing and model training, export all 1,685 verified PNGs into
+one clean per-manuscript directory (`data/verified_manuscript_lines/`):
+
+```bash
+python -m src.manuscripts.export_verified_dataset
+```
+
+Rebuild and verify the canonical v2 manifest from its saved evidence:
 
 ```bash
 python -B data/stage2_htr/manuscript_lines/approval_v2/review_tools/publish.py

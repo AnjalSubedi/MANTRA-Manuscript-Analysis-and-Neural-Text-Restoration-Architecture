@@ -1,24 +1,52 @@
 # Manuscript line segmentation
 
-The segmentation command proposes line boundaries for Devanagari manuscript pages. It exports cropped PNGs, source coordinates, numbered page previews, contact sheets, and a line index. Pixels inside each proposed polygon retain their resolution, and the crop uses white outside the polygon.
+MANTRA's archival segmentation pipeline extracts pixel-exact line crops from historical Devanagari manuscript scans while excluding dark scan beds, calibration targets, rulers, stains, and marginal signatures.
 
-## Inputs and coordinates
+## Archival preprocessing and extraction
 
-The command accepts PNG, JPEG, TIFF, BMP, WebP, and JPEG 2000, including uppercase extensions. It expands multipage scans in frame order. It stores converted inputs as `normalized.png` in each page's output directory and reuses ordinary PNGs directly. The page metadata and line index record source paths, checksums, frames, and normalization details. Same-name scans with different extensions get distinct page IDs.
+The core modules in [`src/manuscripts/`](../src/manuscripts/) provide:
 
-Normalization applies EXIF orientation, composites transparency on white, and converts to 8-bit RGB. For 16-bit grayscale scans it scales the full 0–65535 range. Exported coordinates refer to the normalized image.
+- **`archive_layout.py`:** Warm-stain-resistant paper luminance and Gaussian flat-field normalization (handling yellow/amber oil stains, vignetting, and faint sepia ink on fibrous *lokta*), 4-border dark-bed detection with high-chroma calibration-chart suppression, 2-pass appendage trimming for touching rulers/colour bars, outer marginal vertical signature filtering, and single-line folio support.
+- **`segment_lines.py`:** Scan normalization (PNG, JPEG, TIFF, BMP, WebP, JPEG 2000, multipage frame expansion, EXIF orientation, 16-bit grayscale scaling), skew-aware dynamic-programming `gap_path` routing with vertical-stroke straddle penalties, and non-resampled polygon cropping with white exterior fill.
+- **`segment_collection.py`:** Collection-level orchestration using `Manuscript/Collection/inventory.json` and per-page layout overrides (`configs/manuscripts/collection.json`), verifying source/crop hashes and exporting numbered page reviews and contact sheets.
+- **`export_verified_dataset.py`:** Builds a clean, self-contained `data/verified_manuscript_lines/` directory (`manifest.csv` + `images/<document>/<line_id>.png`) from `approval_v2/approved_pairs.csv` with per-file SHA-256 verification.
 
-## Segment a collection
+## Segment a manuscript collection
 
-For locally acquired EAP272/1/2/11 scans named `EAP272-1-2-11_0001.png` through `EAP272-1-2-11_0129.png`, use the collection's layout overrides.
+Run collection segmentation from the repository root using the shared collection overrides:
+
+```bash
+python -m src.manuscripts.segment_collection \
+  --overrides configs/manuscripts/collection.json \
+  --output-dir outputs/segmentation_run
+```
+
+To target specific catalogue IDs (for example, a new intake batch), pass `--documents`:
+
+```bash
+python -m src.manuscripts.segment_collection \
+  --overrides configs/manuscripts/collection.json \
+  --documents EAP760_1_2_3 EAP760_1_2_8 \
+  --output-dir outputs/segmentation_subset
+```
+
+For a standalone directory of scans, call `src/manuscripts/segment_lines.py` directly:
 
 ```bash
 python src/manuscripts/segment_lines.py \
-  --input-dir outputs/manuscript_downloads/EAP272-1-2-11/images \
-  --output-dir outputs/manuscript_segmentation/EAP272-1-2-11/segmentation_v3 \
-  --overrides configs/manuscripts/eap272_1_2_11.json
+  --input-dir path/to/scans \
+  --output-dir outputs/segmentation_standalone
 ```
 
-For a smaller selection, add `--pages 2-5,20,129` and use its own output directory. Unique numeric suffixes supply page numbers. Other filename patterns use positions in the expanded list, sorted by natural filename order and frame number. Repeating a run verifies source and output hashes before reusing completed pages. Use a fresh output directory for changed inputs, settings, or code.
+Repeating a run verifies source and output hashes before reusing completed pages. Use a fresh `--output-dir` whenever changing inputs, overrides, or segmentation code.
 
-Review proposed crops before pairing them with transcriptions. Flags mark possible ink intersections or irregular spacing. This collection's configuration leaves its handwritten cover for layout review and supplies the final page's single-line region. Review marginal notes and folio numbers separately. [Source and access notes](research/manuscript_dataset_sources.md)
+## Review and export verified pairs
+
+Proposed crops are visually audited against scholarly diplomatic editions before entering the canonical dataset (`data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv`). Once published, export the browsable training layout:
+
+```bash
+python -B data/stage2_htr/manuscript_lines/approval_v2/review_tools/verify_release.py
+python -m src.manuscripts.export_verified_dataset
+```
+
+See also: [Dataset Finder](../data/README.md) · [Stage 2 HTR Data Guide](../data/stage2_htr/README.md) · [Manuscript Sources](research/manuscript_dataset_sources.md)

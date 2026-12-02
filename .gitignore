@@ -1,4 +1,4 @@
-# Python
+# Python & test caches
 __pycache__/
 *.pyc
 .venv/
@@ -9,17 +9,14 @@ env/
 build/
 dist/
 
-# Local manuscript sources and generated line data
+# Local manuscript sources and verified real-line datasets
 /Manuscript/
-/Nepali manuscripts with transcription/
+/Manuscript discoveries*/
+/data/verified_manuscript_lines/
+/data/printed_pilot/
 /data/stage2_htr/manuscript_lines/
 
-# Large dataset outputs
-data/raw_manuscripts/
-data/segmented_manuscripts/
-data/processed/
-processed/
-src/download_eap_manuscript.py
+# Local Stage 1 synthetic data & generation assets
 data/stage1_synthetic/images/
 data/stage1_synthetic/fonts/
 data/stage1_synthetic/text/raw/
@@ -28,38 +25,33 @@ data/stage1_synthetic/text/generated/
 data/stage1_synthetic/labels/*.csv
 data/stage1_synthetic/metadata/
 data/stage1_synthetic/reports/
+data/stage1_synthetic/releases/
 
-# Keep important template files
+# Keep tracked data documentation and manifest templates
+!data/README.md
 !data/stage1_synthetic/README.md
 !data/stage1_synthetic/corpus_manifest.csv
+!data/stage2_htr/README.md
 
-# Models and outputs
+# Local Stage 2 HTR manifests, vocab, and reports
+data/stage2_htr/manifests/
+data/stage2_htr/reports/
+data/stage2_htr/vocab/
+data/stage2_htr/releases/
+
+# Models, checkpoints, and run outputs
 models/
 outputs/
-/output/
 checkpoints/
 *.pt
 *.pth
 *.ckpt
 *.onnx
 
-# Scratch files
+# Scratch & editor files
 scratch/
 /tmp/
-/Results for report/
-
-# OS/editor
 .DS_Store
-
 Thumbs.db
 .vscode/
 .idea/
-
-# Stage 2 HTR artifacts
-data/stage2_htr/manifests/
-data/stage2_htr/reports/
-data/stage2_htr/vocab/
-outputs/stage2_htr/
-data/stage1_synthetic/releases/
-data/stage2_htr/releases/
-

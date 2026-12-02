@@ -1,4 +1,4 @@
-﻿# MANTRA-Synth100k
+# MANTRA-Synth100k
 
 This folder contains the Stage 1 synthetic Devanagari dataset for MANTRA.
 The reviewed release is `releases/label_review_v1/`.
@@ -55,5 +55,5 @@ is available. The original corpus catalogue is preserved; new synthetic text
 and its split-specific source IDs are recorded in the release's authored bank
 and metadata.
 
-See [review decisions and validation](../../docs/development/label_review_release.md)
-and the local run report `outputs/label_verification_2026-10-27/report.md`.
+See [review decisions and validation](../../docs/development/label_review_release.md).
+Unreferenced pre-repair orphan PNGs have been removed locally; all 100,000 active release images and 382 quarantine audit images remain intact.
