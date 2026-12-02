@@ -1,13 +1,13 @@
 # MANTRA project handoff
 
-**Snapshot on 1 December 2026** · Project folder `D:/MANTRA`
+**Snapshot on 2 December 2026** · Project folder `D:/MANTRA`
 
 MANTRA stands for Manuscript Analysis and Neural Text Restoration Architecture. The research target is diplomatic transcription of historical Old Nepali manuscripts written in Devanagari. MANTRA turns scans into line images, recognizes the writing, and aims to help an editor resolve uncertain passages while preserving historical spelling, punctuation, numerals, matras, virama, and conjuncts. Sanskrit is an auxiliary transfer task. The proposed language-model study addresses how to suggest and verify a reading when the recognizer is uncertain.
 
 | Workstream | Current position |
 | --- | --- |
 | Synthetic training data | The reviewed MANTRA-Synth100k release passed full image and loader QA. The active release is `label_review_v1`. |
-| Real manuscript data | **1,151 verified line and transcription pairs from 67 manuscripts**. The approved manifest is `data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv`. **849 more verified pairs** would reach the 2,000-line working target. |
+| Real manuscript data | **1,685 verified line and transcription pairs across 87 manuscripts**. The approved manifest is `data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv` (`sha256: 19ee1ed...`). **315 more verified pairs** would reach the 2,000-line working target. |
 | Implemented recognizer | CRNN–CTC trained on synthetic data, evaluated on historical manuscripts, and fine-tuned on a small real-data pilot. Its matched test CER went from **76.51% to 68.73%**. |
 | Recognizer MANTRA plans to train | **PP-OCRv6 Small in Kraken**, initially trained on MANTRA’s audited synthetic data and then fine-tuned end to end on verified manuscripts. The randomly initialized model has passed a CPU smoke check. |
 | Strongest measured external comparator | Sarawgi’s Old Nepali TrOCR Large checkpoint used by the Heidelberg demo. It scored **14.38%** on the 23-line pilot and **29.87%** when the source-exposed Royal Land Grant was omitted. |
@@ -232,7 +232,7 @@ python -B data/stage2_htr/manuscript_lines/approval_v2/review_tools/verify_relea
 
 | File | Snapshot fingerprint |
 | --- | --- |
-| Approved pairs CSV | `546adc1353afc10c49b7d2d5516c8ce39a02405101ac766942c1705626ef445a` |
+| Approved pairs CSV | `19ee1edbf4460bb74fdefee0c121c96f649da11d4e4a62dc19fc0cd1c3f12e85` |
 | Synthetic epoch 10 `best.pt` | `8feca8159fa0185d692b2dc4cb6286b82b68f0dc332cac8d0197231369d526c5` |
 | Manuscript epoch 24 `best.pt` | `86b594d7316a2af430071aea4ae8bdca8e7a91ad2de734de0bde007c47725013` |
 

@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 import pytest
 
+from manuscripts.archive_layout import _rough_region, archival_layout
 from manuscripts.segment_lines import (
     crop_polygon, detect_layout, detection_gray, discover_pages, export_page, folio_detection_gray,
     gap_path, get_override_for_path, has_handwriting_evidence, largest_band,
@@ -483,4 +484,89 @@ def test_two_leaf_manuscript_segments_both_leaves(tmp_path, protect_ink):
     assert [line["line_id"] for line in record["lines"]] == [
         f"two_leaves_line{i:02d}" for i in range(1, 11)
     ]
+
+
+def test_touching_color_chart_and_ruler_are_excluded_on_dark_bed():
+    pixels = np.full((320, 280, 3), 28, dtype=np.uint8)
+    # Warm lokta folio on dark studio bed
+    pixels[40:280, 70:245] = (215, 200, 170)
+    # Touching Kodak high-chroma calibration chart on the left edge (x=0..72)
+    pixels[15:230, 0:72] = (220, 220, 220)
+    pixels[25:85, 5:65] = (210, 35, 35)
+    pixels[95:155, 5:65] = (30, 180, 50)
+    pixels[165:220, 5:65] = (30, 75, 210)
+    # Touching half-length white metric ruler on the right edge (x=243..265)
+    pixels[90:240, 243:265] = (235, 235, 235)
+    # Six body handwriting lines inside the folio
+    for y in (70, 102, 134, 166, 198, 230):
+        pixels[y:y + 4, 92:225] = (55, 45, 38)
+        for x in range(96, 222, 16):
+            pixels[y + 4:y + 11, x:x + 8] = (55, 45, 38)
+    image = Image.fromarray(pixels)
+    x0, y0, x1, y1 = _rough_region(image)
+    assert 60 <= x0 <= 90 and x1 <= 245
+    assert 35 <= y0 <= 60 and y1 <= 280
+    layout, _, _, headlines, _ = archival_layout(image, {})
+    assert len(headlines) == 6
+    assert layout["roi"][0] >= 70 and layout["roi"][2] <= 245
+
+
+def test_warm_oil_stain_and_uneven_lighting_preserve_faint_ink_lines():
+    height, width = 260, 320
+    yy, xx = np.mgrid[0:height, 0:width]
+    vignette = 1.0 - 0.42 * (((xx - width / 2) / (width / 2)) ** 2 + ((yy - height / 2) / (height / 2)) ** 2) * 0.5
+    base = np.stack([
+        np.full((height, width), 220.0),
+        np.full((height, width), 205.0),
+        np.full((height, width), 175.0),
+    ], axis=2) * vignette[:, :, None]
+    # Strong warm yellow-amber oil stain across lines 2-4
+    stain = ((xx - 155) ** 2 / 45 ** 2 + (yy - 125) ** 2 / 38 ** 2) < 1.0
+    base[stain] = base[stain] * np.array([0.96, 0.88, 0.48])
+    pixels = np.clip(base, 0, 255).astype(np.uint8)
+    # Faint sepia ink lines extending into vignetted left/right margins
+    for y in (45, 78, 111, 144, 177, 210):
+        pixels[y:y + 4, 30:290] = np.clip(pixels[y:y + 4, 30:290].astype(np.int16) - 42, 0, 255).astype(np.uint8)
+        for x in range(34, 286, 15):
+            pixels[y + 4:y + 10, x:x + 7] = np.clip(
+                pixels[y + 4:y + 10, x:x + 7].astype(np.int16) - 40, 0, 255
+            ).astype(np.uint8)
+    layout, _, _, headlines, _ = archival_layout(Image.fromarray(pixels), {})
+    assert len(headlines) == 6
+
+
+def test_marginal_vertical_signature_is_excluded_from_horizontal_text_band():
+    pixels = np.full((260, 400, 3), 225, dtype=np.uint8)
+    # Narrow vertical signature ("sahi") in outer left margin separated by a wide blank gutter
+    pixels[75:155, 22:34] = 45
+    # Six horizontal body lines on the right main block
+    for y in (42, 72, 102, 132, 162, 192):
+        pixels[y:y + 4, 105:365] = 45
+        for x in range(110, 360, 16):
+            pixels[y + 4:y + 11, x:x + 8] = 45
+    layout, _, _, headlines, _ = archival_layout(Image.fromarray(pixels), {})
+    assert len(headlines) == 6
+    assert layout["roi"][0] > 60
+
+
+def test_archival_skewed_gap_path_avoids_splitting_straddling_strokes():
+    height, width = 90, 120
+    gray = np.full((height, width), 235, dtype=np.uint8)
+    offsets = np.rint((np.arange(width) - (width - 1) / 2) * 0.08).astype(np.int32)
+    for col in range(width):
+        off = offsets[col]
+        gray[22 + off:29 + off, col] = 40
+        gray[54 + off:61 + off, col] = 40
+    # Tall descender hanging from upper line and ascender rising from lower line
+    for col in range(20, 25):
+        off = offsets[col]
+        gray[29 + off:41 + off, col] = 40
+    for col in range(75, 80):
+        off = offsets[col]
+        gray[39 + off:54 + off, col] = 40
+    boundary, crossing = gap_path(gray, 0, width, 24, 56, 150, offsets=offsets)
+    assert crossing == 0
+    assert np.all(boundary[20:25] >= 41 + offsets[20:25])
+    assert np.all(boundary[75:80] <= 39 + offsets[75:80])
+
 

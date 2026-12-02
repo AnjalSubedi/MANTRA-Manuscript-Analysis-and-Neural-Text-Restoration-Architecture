@@ -24,9 +24,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
 if __package__:
-    from .archive_layout import archival_layout
+    from .archive_layout import _calibration_free_luma, _trim_folio_appendages, archival_layout
 else:
-    from archive_layout import archival_layout
+    from archive_layout import _calibration_free_luma, _trim_folio_appendages, archival_layout
 
 
 VERSION = "4"
@@ -192,6 +192,7 @@ def paper_text_region(gray, inset=(0.09, 0.09, 0.09, 0.10)):
     x, y, width, height, area = map(int, max(components[1:], key=lambda row: row[4]))
     if area < gray.size * 0.15:
         raise ValueError("Folio detection is uncertain; set roi_fraction")
+    x, y, width, height = _trim_folio_appendages(paper, x, y, width, height)
     left, top, right, bottom = inset
     if not all(0 <= value < 0.5 for value in inset):
         raise ValueError("folio_inset_fraction values must be between zero and 0.5")
@@ -200,11 +201,11 @@ def paper_text_region(gray, inset=(0.09, 0.09, 0.09, 0.10)):
 
 
 def folio_detection_gray(gray, region):
-    """Enhance local ink contrast and mask long straight rules for detection."""
+    """Enhance local ink contrast via flat-field normalization and mask long straight rules."""
     left, top, right, bottom = region
-    patch = gray[top:bottom, left:right]
-    background = cv2.GaussianBlur(patch, (0, 0), sigmaX=max(3, patch.shape[1] * 0.025))
-    contrast = 255 - cv2.subtract(background, patch)
+    patch = gray[top:bottom, left:right].astype(np.float32)
+    background = cv2.GaussianBlur(patch, (0, 0), sigmaX=max(3.0, patch.shape[1] * 0.025))
+    contrast = np.rint(np.clip(patch * (255.0 / np.maximum(background, 45.0)), 0.0, 255.0)).astype(np.uint8)
     ink = (contrast < 243).astype(np.uint8)
     height, width = ink.shape
     horizontal = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, np.ones((1, 5), np.uint8))
@@ -356,10 +357,11 @@ def detect_layout(image, override):
         use_folio_detection = folio_mode
     elif folio_mode and override.get("single_folio"):
         inset = override.get("folio_inset_fraction", (0.09, 0.09, 0.09, 0.10))
-        leaf_regions = [paper_text_region(gray, inset)]
+        leaf_regions = [paper_text_region(_calibration_free_luma(small, gray), inset)]
         use_folio_detection = True
     elif folio_mode:
-        _, paper = cv2.threshold(gray, 60, 255, cv2.THRESH_BINARY)
+        folio_luma = _calibration_free_luma(small, gray)
+        _, paper = cv2.threshold(folio_luma, 60, 255, cv2.THRESH_BINARY)
         paper = cv2.morphologyEx(paper, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         num, labels, stats, _ = cv2.connectedComponentsWithStats(paper, 8)
         raw_leaves = []
@@ -369,9 +371,10 @@ def detect_layout(image, override):
                     and cw > analysis_width * 0.25
                     and ch > analysis_height * 0.12
                     and x < analysis_width * 0.8):
-                raw_leaves.append((x, y, cw, ch, area))
+                tx, ty, tcw, tch = _trim_folio_appendages(paper, int(x), int(y), int(cw), int(ch))
+                raw_leaves.append((tx, ty, tcw, tch, area))
         if not raw_leaves:
-            region = paper_text_region(gray, override.get("folio_inset_fraction", (0.09, 0.09, 0.09, 0.10)))
+            region = paper_text_region(folio_luma, override.get("folio_inset_fraction", (0.09, 0.09, 0.09, 0.10)))
             leaf_regions = [region]
         else:
             raw_leaves.sort(key=lambda item: item[1])
@@ -530,7 +533,15 @@ def gap_path(gray, left, right, upper_headline, lower_headline, ink_threshold, *
     darkness = np.maximum(0, ink_threshold + 40 - patch) / 80
     distance = (np.arange(low, high)[:, None] - center) / max(pitch, 1)
     cost = 180 * ink + darkness + 18 * distance ** 2
-    if protect_ink and offsets is None:
+    step_cost = 0.25
+    if offsets is not None:
+        above_rows = np.arange(low - 1, high - 1)[:, None] + offsets[None, :]
+        above_valid = (above_rows >= 0) & (above_rows < gray.shape[0])
+        above = above_valid & (gray[above_rows.clip(0, gray.shape[0] - 1), columns[None, :]] < ink_threshold)
+        below = ink.astype(bool)
+        cost = 240 * (above & below) + 140 * below + darkness + 22 * distance ** 2
+        step_cost = 0.45
+    elif protect_ink:
         # A seam is the edge between two rows. Penalize splitting a stroke much
         # more than keeping ink in the first row of the next crop.
         above = gray[low - 1:high - 1, left:right] < ink_threshold
@@ -542,8 +553,8 @@ def gap_path(gray, left, right, upper_headline, lower_headline, ink_threshold, *
     rows = np.arange(row_count)
     for column in range(1, column_count):
         predecessors = np.stack([
-            np.r_[np.inf, scores[:-1] + 0.25], scores,
-            np.r_[scores[1:] + 0.25, np.inf],
+            np.r_[np.inf, scores[:-1] + step_cost], scores,
+            np.r_[scores[1:] + step_cost, np.inf],
         ])
         choice = predecessors.argmin(axis=0)
         scores = cost[:, column] + predecessors[choice, rows]
@@ -557,8 +568,8 @@ def gap_path(gray, left, right, upper_headline, lower_headline, ink_threshold, *
     if offsets is not None:
         seam += offsets
     hits = gray[seam.clip(0, gray.shape[0] - 1), columns] < ink_threshold
-    if protect_ink and offsets is None:
-        hits &= gray[seam - 1, columns] < ink_threshold
+    if protect_ink or offsets is not None:
+        hits &= gray[(seam - 1).clip(0, gray.shape[0] - 1), columns] < ink_threshold
     return seam, float(hits.mean())
 
 
