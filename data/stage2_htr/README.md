@@ -60,13 +60,13 @@ The active real-line release lives in the local `manuscript_lines/approval_v2/`
 folder (`approved_pairs.csv`, `approval_ledger.csv`, `summary.json`, review
 sheets, pixel-verified replacement crops, and audit tools). It carries forward
 the 312 earlier approvals from `manuscript_lines/approval_v1/` and expands
-verified coverage to **1,685 distinct line–transcription pairs across 87
+verified coverage to **1,888 distinct line–transcription pairs across 104
 manuscripts**. The manifest records the exact published or previously reviewed
 text for each approved crop, along with earlier pilot assignments in
 `previous_pilot_split`; newly approved rows remain unassigned until the
 manuscript-level research split is locked.
 
-For convenient browsing and model training, export all 1,685 verified PNGs into
+For convenient browsing and model training, export all 1,888 verified PNGs into
 one clean per-manuscript directory (`data/verified_manuscript_lines/`):
 
 ```bash

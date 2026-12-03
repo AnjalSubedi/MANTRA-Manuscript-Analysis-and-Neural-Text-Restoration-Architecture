@@ -4,12 +4,12 @@ Quick index to every local dataset in the workspace. Large images, raw scans, an
 
 | Dataset | Local path | Size / Count | Purpose |
 | --- | --- | --- | --- |
-| **Verified Old Nepali Manuscript Lines (ready to browse / train)** | `data/verified_manuscript_lines/` | **1,685 line PNGs** across **87 manuscripts** (`manifest.csv` + `images/<document>/`) | Clean per-manuscript export built from `approval_v2/approved_pairs.csv` |
-| **Real-Line Approval & Audit Source of Truth** | `data/stage2_htr/manuscript_lines/approval_v2/` | `approved_pairs.csv` (1,685 verified) · `approval_ledger.csv` (2,909 reconciled) | Full provenance, review sheets, recrop/recovery geometry, and cryptographic verifier |
+| **Verified Old Nepali Manuscript Lines (ready to browse / train)** | `data/verified_manuscript_lines/` | **1,888 line PNGs** across **104 manuscripts** (`manifest.csv` + `images/<document>/`) | Clean per-manuscript export built from `approval_v2/approved_pairs.csv` |
+| **Real-Line Approval & Audit Source of Truth** | `data/stage2_htr/manuscript_lines/approval_v2/` | `approved_pairs.csv` (1,888 verified) · `approval_ledger.csv` (3,139 reconciled) | Full provenance, review sheets, recrop/recovery geometry, and cryptographic verifier |
 | **MANTRA-Synth100k — Stage 2 HTR Manifests & Charset** | `data/stage2_htr/releases/label_review_v1/` | **100,000 lines** (79,243 train / 12,649 val / 8,108 test) · 97 chars + blank | Active synthetic training release configured in `configs/stage2_data_synth100k.yaml` |
 | **MANTRA-Synth100k — Stage 1 Images & Source Release** | `data/stage1_synthetic/` | 100,000 active PNGs + 382 quarantine audit PNGs, fonts, source text, `releases/label_review_v1/` | Source images and generation inputs for `MANTRA-Synth100k` |
 | **MANTRA-Synth100k — Packaged Kaggle ZIP** | `outputs/dataset_exports/` | `MANTRA_Synth100k_label_review_v1.zip` (2.8 GB) + `MANTRA_Synthetic_Review_Pack.zip` | Ready-to-upload archive for Kaggle GPU pretraining |
-| **Raw Historical Manuscripts & Editions** | `Manuscript/Collection/` | **96 documents** (`inventory.json`, scans, diplomatic transcriptions, PDF editions) | Original source scans and scholarly editions; raw intakes live in `Manuscript/Source ZIPs/` and `Manuscript/Discoveries/` |
+| **Raw Historical Manuscripts & Editions** | `Manuscript/Collection/` | **114 documents** (`inventory.json`, scans, diplomatic transcriptions, PDF editions) | Original source scans and scholarly editions; raw intakes live in `Manuscript/Source ZIPs/` and `Manuscript/Discoveries/` |
 | **Printed Devanagari Pilot Sample** | `data/printed_pilot/heidata_egokei/` | 1 page + ALTO XML (21 lines) | Exploratory printed Devanagari transfer check |
 | **Pilot Fine-Tuning Split & Saved Checkpoints** | `outputs/crnn_ctc/` | 78 train / 16 val / 23 test lines + `phase5_kaggle_results/phase5/best.pt` + `phase7_manuscript_finetune/run/best.pt` | Reproduced CRNN–CTC baseline and manuscript fine-tuning pilot |
 

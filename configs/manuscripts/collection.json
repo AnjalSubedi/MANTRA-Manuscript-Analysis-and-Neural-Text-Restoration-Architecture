@@ -2588,5 +2588,87 @@
       0.69,
       0.696
     ]
+  },
+  "JOSHI_1862_ADARSA22_manuscript_01": {
+    "dark_scan_bed": false,
+    "roi_fraction": [
+      0.535,
+      0.515,
+      0.96,
+      0.878
+    ],
+    "expected_line_count": [
+      8,
+      11
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Right half recto lines 1..9 below royal seal; line 0a heading extracted separately."
+    ]
+  },
+  "JOSHI_1862_ADARSA22_manuscript_02": {
+    "rotation_degrees": 90,
+    "dark_scan_bed": false,
+    "roi_fraction": [
+      0.1,
+      0.15,
+      0.9,
+      0.42
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Left half verso rotated 90 CW to horizontal."
+    ]
+  },
+  "MUSTANG_MHR_154_manuscript_01": {
+    "dark_scan_bed": true,
+    "roi_fraction": [
+      0.16,
+      0.06,
+      0.94,
+      0.63
+    ],
+    "expected_line_count": [
+      14,
+      14
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Excludes lower blank fold and printed English book caption."
+    ]
+  },
+  "MUSTANG_MHR_230_manuscript_01": {
+    "dark_scan_bed": false,
+    "roi_fraction": [
+      0.225,
+      0.302,
+      0.79,
+      0.862
+    ],
+    "expected_line_count": [
+      20,
+      26
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Excludes top white tape label and bottom English book caption."
+    ]
+  },
+  "MUSTANG_MHR_45_manuscript_01": {
+    "dark_scan_bed": true,
+    "roi_fraction": [
+      0.21,
+      0.465,
+      0.935,
+      0.885
+    ],
+    "expected_line_count": [
+      14,
+      14
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Excludes upper seal area and bottom English book caption."
+    ]
   }
 }
