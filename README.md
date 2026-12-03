@@ -5,7 +5,7 @@
 [![Tests](https://github.com/AnjalSubedi/MANTRA-Manuscript-Analysis-and-Neural-Text-Restoration-Architecture/actions/workflows/tests.yml/badge.svg)](https://github.com/AnjalSubedi/MANTRA-Manuscript-Analysis-and-Neural-Text-Restoration-Architecture/actions/workflows/tests.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-HTR-EE4C2C?logo=pytorch&logoColor=white)
-![Verified Manuscript Lines](https://img.shields.io/badge/verified%20manuscript%20lines-1%2C888%20%2F%20104%20docs-2EA043)
+![Verified Manuscript Lines](https://img.shields.io/badge/verified%20manuscript%20lines-2%2C005%20%2F%20108%20docs-2EA043)
 
 MANTRA is a research framework for **diplomatic handwritten text recognition (HTR)** and **evidence-guided neural restoration** of historical Old Nepali manuscripts written in Devanagari. Unlike modern OCR pipelines that normalize away historical orthography, MANTRA preserves original spelling, vowel marks (*mātrās*), *reph*, *virāma*, conjuncts, numerals, and punctuation (*daṇḍa*), while studying whether checking language-model suggestions against surviving ink reduces harmful edits and reviewer effort.
 
@@ -18,7 +18,7 @@ MANTRA is a research framework for **diplomatic handwritten text recognition (HT
    - Exports non-resampled, SHA-256-verified line crops with cryptographic release audits (`approval_v2`).
 2. **Synthetic Pretraining & Curated Historical Data ([`data/README.md`](data/README.md))**
    - **MANTRA-Synth100k (`label_review_v1`):** 100,000 shaped Devanagari line images (79,243 train / 12,649 val / 8,108 test) with strict disjoint font holdouts across splits and full pixel/loader QA.
-   - **Verified Old Nepali Manuscript Corpus (`approval_v2`):** **1,888 distinct physical line–transcription pairs across 104 manuscripts** (progressing toward a 2,000-pair working target).
+   - **Verified Old Nepali Manuscript Corpus (`approval_v2`):** **2,005 distinct physical line–transcription pairs across 108 manuscripts** (surpassing the 2,000-pair working milestone).
 3. **Line Recognition & Image-Checked LLM Span Verification ([`src/stage2_htr/`](src/stage2_htr/), [`experiments/`](experiments/))**
    - **In-house baseline:** Variable-width CRNN–CTC trained on `MANTRA-Synth100k` and fine-tuned on historical manuscripts.
    - **12-model historical recognizer benchmark:** Controlled evaluation of TrOCR, PP-OCRv6, CRNN–CTC, HTR-VT, Tesseract, and VLMs on identical Old Nepali and Sanskrit line crops with documented source-overlap auditing.
@@ -63,11 +63,11 @@ Large scans, line images, and model weights are Git-ignored. See [`data/README.m
 
 | Dataset | Local Path | Contents |
 | --- | --- | --- |
-| **Verified Old Nepali Lines (browsable export)** | `data/verified_manuscript_lines/` | 1,888 SHA-256-verified PNGs organized as `images/<document>/` + `manifest.csv` |
+| **Verified Old Nepali Lines (browsable export)** | `data/verified_manuscript_lines/` | 2,005 SHA-256-verified PNGs organized as `images/<document>/` + `manifest.csv` |
 | **Canonical Real-Line Audit & Ledger** | `data/stage2_htr/manuscript_lines/approval_v2/` | `approved_pairs.csv`, `approval_ledger.csv`, review sheets, and verification scripts |
 | **MANTRA-Synth100k (HTR manifests & charset)** | `data/stage2_htr/releases/label_review_v1/` | Active 100,000-line split manifests (`htr_{train,val,test}.csv`) and 97-char vocabulary |
 | **MANTRA-Synth100k (source PNGs & release)** | `data/stage1_synthetic/` | Active PNGs, fonts, source corpora, and `releases/label_review_v1/` |
-| **Raw Manuscript Archive** | `Manuscript/Collection/` | 114 organized documents (`inventory.json`, scans, diplomatic transcriptions, PDF editions) |
+| **Raw Manuscript Archive** | `Manuscript/Collection/` | 119 organized documents (`inventory.json`, scans, diplomatic transcriptions, PDF editions) |
 | **Trained Checkpoints & Export ZIPs** | `outputs/crnn_ctc/` · `outputs/dataset_exports/` | Saved CRNN checkpoints (`best.pt`), Kaggle-ready synthetic ZIP, and curated reports |
 
 ---

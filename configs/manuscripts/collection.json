@@ -2670,5 +2670,167 @@
     "review_notes": [
       "Excludes upper seal area and bottom English book caption."
     ]
+  },
+  "MUSTANG_MHR_229_manuscript_01": {
+    "dark_scan_bed": true,
+    "roi_fraction": [
+      0.18,
+      0.174,
+      0.77,
+      0.92
+    ],
+    "headlines_fraction": [
+      0.1899,
+      0.2378,
+      0.2683,
+      0.3064,
+      0.34,
+      0.3818,
+      0.4215,
+      0.4572,
+      0.4969,
+      0.536,
+      0.574,
+      0.6131,
+      0.6528,
+      0.6912,
+      0.73,
+      0.7622,
+      0.7944,
+      0.8365,
+      0.867,
+      0.9068
+    ],
+    "expected_line_count": [
+      20,
+      20
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Excludes top conch seal, white museum tag on right, and English book caption."
+    ]
+  },
+  "MUSTANG_MHR_272_manuscript_01": {
+    "dark_scan_bed": true,
+    "roi_fraction": [
+      0.236,
+      0.1,
+      0.925,
+      0.675
+    ],
+    "expected_line_count": [
+      13,
+      16
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Isolates top horizontal Devanagari section; excludes left vertical script and bottom Tibetan section."
+    ]
+  },
+  "MUSTANG_MHR_165_manuscript_01": {
+    "rotation_degrees": 90,
+    "dark_scan_bed": true,
+    "roi_fraction": [
+      0.205,
+      0.036,
+      0.835,
+      0.815
+    ],
+    "headlines_fraction": [
+      0.0495,
+      0.1026,
+      0.1339,
+      0.1772,
+      0.2052,
+      0.2436,
+      0.2945,
+      0.3215,
+      0.3609,
+      0.3974,
+      0.4293,
+      0.4808,
+      0.5186,
+      0.5456,
+      0.5762,
+      0.6134,
+      0.6404,
+      0.6752,
+      0.7293,
+      0.7648
+    ],
+    "expected_line_count": [
+      20,
+      20
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Rotated 90 degrees clockwise to orient Nepali script horizontally; excludes English caption."
+    ]
+  },
+  "AN102_VELVO_1926_manuscript_01": {
+    "dark_scan_bed": false,
+    "roi_fraction": [
+      0.318,
+      0.176,
+      0.782,
+      0.772
+    ],
+    "headlines_fraction": [
+      0.1924,
+      0.2179,
+      0.241,
+      0.264,
+      0.2883,
+      0.3138,
+      0.3332,
+      0.3587,
+      0.3854,
+      0.4061,
+      0.434,
+      0.4583,
+      0.4838,
+      0.5068,
+      0.5287,
+      0.5542,
+      0.5785,
+      0.6027,
+      0.6282,
+      0.6537,
+      0.6768,
+      0.7011,
+      0.7241,
+      0.746
+    ],
+    "expected_line_count": [
+      24,
+      24
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Isolates 24 body lines right of the square left seal on Ancient Nepal 102 Plate 1."
+    ]
+  },
+  "AN102_CNAS_444_manuscript_01": {
+    "dark_scan_bed": false,
+    "roi_fraction": [
+      0.16,
+      0.355,
+      0.84,
+      0.482
+    ],
+    "headlines_fraction": [
+      0.376,
+      0.405,
+      0.434,
+      0.461
+    ],
+    "expected_line_count": [
+      4,
+      4
+    ],
+    "protect_line_ink": true,
+    "review_notes": [
+      "Isolates 4-line rukka plate on Ancient Nepal 102 CNAS No. 444."
+    ]
   }
 }

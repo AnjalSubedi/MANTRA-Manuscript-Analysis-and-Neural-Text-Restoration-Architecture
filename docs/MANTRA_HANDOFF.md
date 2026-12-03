@@ -1,13 +1,13 @@
 # MANTRA project handoff
 
-**Snapshot on 2 December 2026** · Project folder `D:/MANTRA`
+**Snapshot on 3 December 2026** · Project folder `D:/MANTRA`
 
 MANTRA stands for Manuscript Analysis and Neural Text Restoration Architecture. The research target is diplomatic transcription of historical Old Nepali manuscripts written in Devanagari. MANTRA turns scans into line images, recognizes the writing, and aims to help an editor resolve uncertain passages while preserving historical spelling, punctuation, numerals, matras, virama, and conjuncts. Sanskrit is an auxiliary transfer task. The proposed language-model study addresses how to suggest and verify a reading when the recognizer is uncertain.
 
 | Workstream | Current position |
 | --- | --- |
 | Synthetic training data | The reviewed MANTRA-Synth100k release passed full image and loader QA. The active release is `label_review_v1`. |
-| Real manuscript data | **1,888 verified line and transcription pairs across 104 manuscripts**. The approved manifest is `data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv` (`sha256: 53b2b8f...`). **112 more verified pairs** would reach the 2,000-line working target. |
+| Real manuscript data | **2,005 verified line and transcription pairs across 108 manuscripts** (**2,000-line working target reached and surpassed**). The approved manifest is `data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv` (`sha256: c9d9674...`). |
 | Implemented recognizer | CRNN–CTC trained on synthetic data, evaluated on historical manuscripts, and fine-tuned on a small real-data pilot. Its matched test CER went from **76.51% to 68.73%**. |
 | Recognizer MANTRA plans to train | **PP-OCRv6 Small in Kraken**, initially trained on MANTRA’s audited synthetic data and then fine-tuned end to end on verified manuscripts. The randomly initialized model has passed a CPU smoke check. |
 | Strongest measured external comparator | Sarawgi’s Old Nepali TrOCR Large checkpoint used by the Heidelberg demo. It scored **14.38%** on the 23-line pilot and **29.87%** when the source-exposed Royal Land Grant was omitted. |
@@ -21,9 +21,9 @@ A fresh GitHub clone supplies published code and aggregate results. The active d
 
 | Local material | What to keep |
 | --- | --- |
-| Manuscript sources | [Manuscript/Collection](../Manuscript/Collection/) (114 documents with inventory, scans, catalogue cards, and diplomatic transcriptions), plus raw intakes under `Manuscript/Source ZIPs/`, `Manuscript/Discoveries/`, and `Manuscript/Untranscribed_Downloads/`. |
-| Verified real-line export | `data/verified_manuscript_lines/` contains a clean per-manuscript copy of all **1,888 verified PNGs** (`images/<document>/`) plus `manifest.csv` and `summary.json`, reproducible via `python -m src.manuscripts.export_verified_dataset`. See [Dataset Finder](../data/README.md). |
-| Crop review & audit trail | [The manuscript line workspace](../data/stage2_htr/manuscript_lines/) includes `segmentation_v4`, `segmentation_intake_2026-12-01_roi`, `segmentation_gayalal_2026-12-02`, `segmentation_discoveries_2026-12-02`, both approval ledgers, review sheets, replacement and recovered images, and the v2 audit scripts. |
+| Manuscript sources | [Manuscript/Collection](../Manuscript/Collection/) (119 documents with inventory, scans, catalogue cards, and diplomatic transcriptions), plus raw intakes under `Manuscript/Source ZIPs/`, `Manuscript/Discoveries/`, and `Manuscript/Untranscribed_Downloads/`. |
+| Verified real-line export | `data/verified_manuscript_lines/` contains a clean per-manuscript copy of all **2,005 verified PNGs** (`images/<document>/`) plus `manifest.csv` and `summary.json`, reproducible via `python -m src.manuscripts.export_verified_dataset`. See [Dataset Finder](../data/README.md). |
+| Crop review & audit trail | [The manuscript line workspace](../data/stage2_htr/manuscript_lines/) includes `segmentation_v4`, `segmentation_intake_2026-12-01_roi`, `segmentation_gayalal_2026-12-02`, `segmentation_discoveries_2026-12-02`, `segmentation_wave9_2026-12-03`, both approval ledgers, review sheets, replacement and recovered images, and the v2 audit scripts. |
 | Active synthetic release | [Stage 1 release](../data/stage1_synthetic/releases/label_review_v1/) with the referenced PNGs under [Stage 1 images](../data/stage1_synthetic/images/) (100,000 active + 382 quarantine PNGs; orphan pre-repair PNGs removed), plus [Stage 2 manifests and vocabulary](../data/stage2_htr/releases/label_review_v1/). Keep the Stage 1 fonts and text inputs if reproducing generation. |
 | Synthetic transfer copy | [Dataset exports](../outputs/dataset_exports/) contains the verified Synth100k ZIP (~2.82 GB) and synthetic review pack. |
 | CRNN checkpoints and run inputs | [Kaggle baseline output](../outputs/crnn_ctc/phase5_kaggle_results/phase5/) contains `best.pt`, `last.pt`, and `metrics.json`. [Manuscript fine-tuning](../outputs/crnn_ctc/phase7_manuscript_finetune/) contains its manifests, vocabulary, configs, scores, and `run/best.pt`. The manifests also reference the crops in `phase6_nepali_manuscripts` and `phase6_royal_land_grant`. |
@@ -109,7 +109,7 @@ The matched test went from **915 to 822 edits across 1,196 reference code points
 
 ### Archive intake and organization
 
-The consolidated inventory has **114 manuscript documents**, expanding from the initial 74-document corpus (`55` earlier + `19` National Archives intake documents) with **6 additional Nepali manuscripts** (`2026-12-01` intake), **12 Gayālāl Family Papers (`EAP760_*`, `2026-12-02` intake)**, **14 Cisāpānī Gaḍhī documents**, **3 Mustang (`Kingdom of Lo`: `MHR 154`, `MHR 230`, `MHR 45`) documents**, and the **Joshi Family Decree (`JOSHI_1862_ADARSA22`)** plus four printed editions in a separate review group. [Collection inventory](../Manuscript/Collection/inventory.json) · [Intake verification](../outputs/reports/archive_metadata/manuscript_intake_2026-11-30_verification.json)
+The consolidated inventory has **119 manuscript documents**, expanding from the initial 74-document corpus (`55` earlier + `19` National Archives intake documents) with **6 additional Nepali manuscripts** (`2026-12-01` intake), **12 Gayālāl Family Papers (`EAP760_*`, `2026-12-02` intake)**, **14 Cisāpānī Gaḍhī documents**, **6 Mustang (`Kingdom of Lo`: `MHR 154`, `MHR 230`, `MHR 45`, `MHR 229`, `MHR 272`, `MHR 165`) documents**, the **Joshi Family Decree (`JOSHI_1862_ADARSA22`)**, and **2 *Ancient Nepal* No. 102 documents (`AN102_VELVO_1926`, `AN102_CNAS_444`)**, plus four printed editions in a separate review group. [Collection inventory](../Manuscript/Collection/inventory.json) · [Intake verification](../outputs/reports/archive_metadata/manuscript_intake_2026-11-30_verification.json)
 
 Archive research covered National Archives records and request lists, Documenta Nepalica editions and facsimiles, British Library EAP catalogue candidates, and Nepali manuscript images from Penn and Commons. The pilot also checked separate transfer resources, including FLAME Sanskrit and AnciDev, and investigated modern Nepali word crops and detection data. The local printed Devanagari pilot retrieved one heiDATA page and its ALTO XML with 21 nonempty lines (`data/printed_pilot/heidata_egokei/`). Some boxes clip upper marks, so the printed sample requires review before training. Sarawgi's restricted manuscript dataset request was declined on copyright grounds. Published papers, public evaluation references, and released checkpoints supply the comparisons available to MANTRA. Track scan and edition rights independently for new acquisitions and exports. [Manuscript source research](research/manuscript_dataset_sources.md) · [Nepali source research](research/nepali_dataset_sources.md) · [Printed sample inspection](../data/printed_pilot/heidata_egokei/inspection_report.json) · [Archive and catalogue reports](../outputs/reports/)
 
@@ -121,24 +121,24 @@ The existing shortlist and request lists are consolidated in `outputs/reports/` 
 
 ### Approval v2 is the active real-line set
 
-Approval v1 recorded 312 pairs, including 117 pixel-matched pilot crops. The v2 review checked the draft pixels, registered overlapping captures, compared inline and table entries against the editions, applied Wave 1–8 edge/recrop repairs, and ingested the `2026-12-01` (6 manuscripts), `2026-12-02` Gayālāl EAP760 (12 manuscripts, `+320` pairs), and `2026-12-02` Discoveries (`14` Cisāpānī `+123`, `3` Mustang `+36`, Joshi Family Decree `+8`, plus `+36` Wave 8 pairs) batches. Accepted labels come from the scholarly diplomatic edition or verified earlier pilot annotations.
+Approval v1 recorded 312 pairs, including 117 pixel-matched pilot crops. The v2 review checked the draft pixels, registered overlapping captures, compared inline and table entries against the editions, applied Wave 1–9 edge/recrop repairs, and ingested the `2026-12-01` (6 manuscripts), `2026-12-02` Gayālāl EAP760 (12 manuscripts, `+320` pairs), `2026-12-02` Discoveries (`14` Cisāpānī `+123`, `3` Mustang `+36`, Joshi Family Decree `+8`, plus `+36` Wave 8 pairs), and `2026-12-03` Wave 9 (`+117` pairs: `+55` across `MUSTANG_MHR_229`/`272` and `AN102_VELVO_1926`/`CNAS_444`, `+29` Cisāpānī trims & headers, `+15` upright `K` witness-column lines, `+16` `DNA_0010_0117`/`K_0281_0045` repairs & preamble, `+2` `EAP760` trims) batches. Accepted labels come from the scholarly diplomatic edition or verified earlier pilot annotations.
 
 | V2 outcome (current verified release) | Count |
 | --- | ---: |
 | Draft crops checked against source pixels | 2,333 |
-| New candidate crops checked (waves & new intakes) | 806 |
-| Total ledger decisions reconciled | 3,139 |
+| New candidate crops checked (waves & new intakes) | 891 |
+| Total ledger decisions reconciled | 3,224 |
 | Prior approvals carried forward | 312 |
-| Newly verified pairs | 1,576 |
-| **Total approved** | **1,888 across 104 manuscripts** |
-| Approved pairs using pixel-verified replacement crops | 447 |
-| Approved recovered / new-intake lines | 669 |
+| Newly verified pairs | 1,693 |
+| **Total approved** | **2,005 across 108 manuscripts** |
+| Approved pairs using pixel-verified replacement crops | 462 |
+| Approved recovered / new-intake lines | 771 |
 | Extra captures of the same physical writing excluded | 296 |
 | Reverse-side show-through crops excluded | 14 |
-| Held for image or edition issues (`visual_hold`) | 774 |
+| Held for image or edition issues (`visual_hold`) | 742 |
 | Outstanding candidate queue (transcription/alignment/edition/recrop/boundary) | 167 |
 
-The **1,888 approved pairs** across **104 manuscripts** leave a gap of **112 pairs** to reach the 2,000-line working target. Earlier pilot assignments (`78 train / 16 val / 23 test`) are preserved as provenance, and newly approved rows await the manuscript-grouped research split. [Approved manifest](../data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv) · [Per-crop ledger](../data/stage2_htr/manuscript_lines/approval_v2/approval_ledger.csv) · [V2 review report](../data/stage2_htr/manuscript_lines/approval_v2/README.md) · [Release verification](../data/stage2_htr/manuscript_lines/approval_v2/evidence/release_verification.json)
+The **2,005 approved pairs** across **108 manuscripts** **reach and surpass the 2,000-line working milestone (`gap_to_target = 0`)**. Earlier pilot assignments (`78 train / 16 val / 23 test`) are preserved as provenance, and newly approved rows await the manuscript-grouped research split. [Approved manifest](../data/stage2_htr/manuscript_lines/approval_v2/approved_pairs.csv) · [Per-crop ledger](../data/stage2_htr/manuscript_lines/approval_v2/approval_ledger.csv) · [V2 review report](../data/stage2_htr/manuscript_lines/approval_v2/README.md) · [Release verification](../data/stage2_htr/manuscript_lines/approval_v2/evidence/release_verification.json)
 
 ## Recognizer comparison
 
@@ -201,8 +201,8 @@ The strongest publication question concerns **whether the visual check protects 
 
 ## What remains and the order to resume
 
-1. **Close the remaining 112-line gap to 2,000 and audit identity.** Acquire or ingest the remaining ~112 transcribed lines from independent manuscripts (e.g., from `Manuscript/Discoveries/` or archive requests), adjudicate ambiguous historical forms with a qualified reader, and refresh `data/verified_manuscript_lines/` via `export_verified_dataset.py`.
-2. **Lock group assignments and annotation policy.** Record archive, manuscript and folio IDs, aliases, related captures and shared hands when known. Group multiple scans and related documents together. Define what to preserve for matras, reph, conjuncts, danda, abbreviations, formatting, and illegible text. Double-review a subset. Reserve new test documents before model training and record possible checkpoint exposure. Audit synthetic source texts for same or near-identical passages.
+1. **Lock manuscript-grouped splits and audit identity (2,000-line milestone met at 2,005 / 108 docs).** Record archive, manuscript and folio IDs, aliases, related captures and shared hands when known, adjudicate ambiguous historical forms with a qualified reader, and keep `data/verified_manuscript_lines/` synced via `export_verified_dataset.py`.
+2. **Finalize diplomatic annotation policy.** Define what to preserve for matras, reph, conjuncts, danda, abbreviations, formatting, and illegible text. Double-review a subset. Reserve new test documents before model training and record possible checkpoint exposure. Audit synthetic source texts for same or near-identical passages.
 3. **Run the matched recognizer study.** Finish PP-OCRv6 preprocessing and CTC feasibility checks. Train plain PP-OCRv6 Small and the CRNN baseline on the agreed partitions. Use validation to select checkpoints. Add orthographic supervision once the plain architecture is measured. Keep source data, budgets, and decoding settings documented and compare multiple seeds when feasible.
 4. **Build and evaluate the span-correction study.** Cache frozen predictions, define representative known-span masking and natural-error cohorts, and implement simple context and visual baselines. Fit the verifier on grouped development data. Compare fixed settings on the held-out manuscripts, then run the expert review for damaged spans.
 5. **Prepare reporting and reproducibility.** Keep manuscript-level results, every data and checkpoint revision, edit counts, error examples, exposure and rights notes, and the exact held-out protocol. Report the 23-line comparison as a pilot. Reconcile local code changes with the published branches after preserving the working tree and local artifacts.
@@ -231,7 +231,7 @@ python -B data/stage2_htr/manuscript_lines/approval_v2/review_tools/verify_relea
 
 | File | Snapshot fingerprint |
 | --- | --- |
-| Approved pairs CSV | `53b2b8f18e9f2b050ef3b9645482e5b5b424fe52235d50dc1691c73d85d43c35` |
+| Approved pairs CSV | `c9d96749596bc934539fbebe804244e0520a8be5cfc4771c0b01f32f2c40d986` |
 | Synthetic epoch 10 `best.pt` | `8feca8159fa0185d692b2dc4cb6286b82b68f0dc332cac8d0197231369d526c5` |
 | Manuscript epoch 24 `best.pt` | `86b594d7316a2af430071aea4ae8bdca8e7a91ad2de734de0bde007c47725013` |
 
