@@ -1,0 +1,204 @@
+{
+  "split_version": "research_v1",
+  "description": "Manuscript- and archival-group-disjoint train/val/test split over the 2,005 verified Old Nepali lines (108 manuscripts). Preserves zero-leakage compatibility with the earlier 78/16/23 pilot split and flags external Royal Land Grant exposure.",
+  "diplomatic_policy": {
+    "unicode_normalization": "NFC",
+    "preserve_characters": [
+      "historical spelling (e.g. ष/ख, व/ब, स/श/ष)",
+      "vowel signs (matras) and chandrabindu/anusvara",
+      "virama (U+094D), reph, conjuncts, ZWNJ (U+200C), ZWJ (U+200D)",
+      "Devanagari digits (०-९) and danda/double-danda (।, ॥)",
+      "diplomatic edition dividers and marks (•, ∙, |, \\, x, .)"
+    ],
+    "primary_metric": "pooled_raw_cer_unicode_codepoints",
+    "secondary_metrics": [
+      "manuscript_macro_mean_cer",
+      "normalized_sensitivity_cer_nfc_no_space_no_cf",
+      "exact_line_accuracy",
+      "matra_virama_conjunct_error_rates"
+    ]
+  },
+  "external_exposure": {
+    "LD_0001_0001": {
+      "tag": "sarawgi_2025_figure1",
+      "note": "Royal Land Grant of King Rajendra (VS 1889) illustrated in Sarawgi et al. (2025) Figure 1; excluded from test_unexposed."
+    }
+  },
+  "multi_document_groups": {
+    "cisapani_dhadda_register": {
+      "rationale": "All 13 Cisapani Gadhi entries come from the same fort dhadda register book and clerical office (shared certification lines).",
+      "documents": [
+        "CISAPANI_01_MU321",
+        "CISAPANI_02_MU26",
+        "CISAPANI_03_MU406",
+        "CISAPANI_04_MU477",
+        "CISAPANI_05_MU716",
+        "CISAPANI_06_MU921",
+        "CISAPANI_07_MU1340",
+        "CISAPANI_08_MU1518",
+        "CISAPANI_09_MU1617",
+        "CISAPANI_10_MU2835",
+        "CISAPANI_11_MU2964",
+        "CISAPANI_12_MU3241",
+        "CISAPANI_13_MU3679"
+      ]
+    },
+    "dna_lokaramana_upadhyaya": {
+      "rationale": "Four arjis/letters authored by Lokaramana Upadhyaya.",
+      "documents": [
+        "DNA_0001_0068",
+        "DNA_0002_0016",
+        "DNA_0002_0109",
+        "DNA_0005_0028"
+      ]
+    },
+    "dna_candrasekhara_upadhyaya": {
+      "rationale": "Three diplomatic reports authored by Candrasekhara Upadhyaya to Bhimasena Thapa.",
+      "documents": [
+        "DNA_0002_0054",
+        "DNA_0002_0085",
+        "DNA_0002_0111"
+      ]
+    },
+    "dna_jagatsera_khatri_tibet": {
+      "rationale": "Two arjis authored by Jagatsera Khatri Chetri on his Tibet/China mission.",
+      "documents": [
+        "DNA_0003_0047",
+        "DNA_0004_0009"
+      ]
+    },
+    "eap760_1_2_rajbhandari_court": {
+      "rationale": "EAP760/1/2 court and house-dispute dossier of Vuddhiman and Gayalal Rajbhandari.",
+      "documents": [
+        "EAP760_1_2_1",
+        "EAP760_1_2_3",
+        "EAP760_1_2_4",
+        "EAP760_1_2_8"
+      ]
+    },
+    "eap760_1_3_gayalal_letters": {
+      "rationale": "EAP760/1/3 private letters and agreements addressed to Sardar Gayalal Rajbhandari.",
+      "documents": [
+        "EAP760_1_3_3",
+        "EAP760_1_3_4",
+        "EAP760_1_3_16",
+        "EAP760_1_3_23",
+        "EAP760_1_3_35",
+        "EAP760_1_3_39"
+      ]
+    },
+    "e_1448_lhasa_petitions": {
+      "rationale": "Two E_1448 merchant petitions to the Government of Nepal.",
+      "documents": [
+        "E_1448_0044",
+        "E_1448_0046"
+      ]
+    },
+    "k_virajanga_pyuthana_reports": {
+      "rationale": "Two Pyuthana slavery/manumission reports authored by Virajanga Saha.",
+      "documents": [
+        "K_0188_0057",
+        "K_0281_0041"
+      ]
+    },
+    "k_0348_kulamana_giri": {
+      "rationale": "Four K_0348 microfilm deeds linked to Kulamana Giri and shared scribe Jivaraja Padhya.",
+      "documents": [
+        "K_0348_0037",
+        "K_0348_0039",
+        "K_0348_0040",
+        "K_0348_0066"
+      ]
+    },
+    "k_0282_badikot_deeds": {
+      "rationale": "Three Badikot (Pyuthana) slave deeds from VS 1979-1980 sharing local parties.",
+      "documents": [
+        "K_0282_0004",
+        "K_0282_0005",
+        "K_0282_0006"
+      ]
+    },
+    "k_0282_khaira_deeds": {
+      "rationale": "Three Khaira Gau (Pyuthana) slave deeds from the K_0282 microfilm.",
+      "documents": [
+        "K_0282_0008",
+        "K_0282_0009",
+        "K_0282_0010"
+      ]
+    },
+    "l_0922_lokabhara": {
+      "rationale": "Two L_0922 annual lokabhara contracts (includes pilot-train L_0922_0002).",
+      "documents": [
+        "L_0922_0002",
+        "L_0922_0003"
+      ]
+    },
+    "l_1200_0009_khunu": {
+      "rationale": "Five L_1200_0009 Khunu Jimmavala Chimi Dorjye documents from the same microfilm series.",
+      "documents": [
+        "L_1200_0009A",
+        "L_1200_0009B",
+        "L_1200_0009C",
+        "L_1200_0009G",
+        "L_1200_0009I"
+      ]
+    },
+    "l_1200_other_lokabhara": {
+      "rationale": "Two additional L_1200 lokabhara/western commanding general letters.",
+      "documents": [
+        "L_1200_0010",
+        "L_1200_0029"
+      ]
+    },
+    "mustang_jumla_chhengur": {
+      "rationale": "Two Jumla royal grazing orders for Chhengur village (SE 1655 and SE 1673).",
+      "documents": [
+        "MUSTANG_MHR_229",
+        "MUSTANG_MHR_230"
+      ]
+    },
+    "tsum_summons_receipt_pilot_test": {
+      "rationale": "Tsum summons and ghee receipt photographed together and assigned to pilot test.",
+      "documents": [
+        "Tsum_0001_0009",
+        "Tsum_0001_0010"
+      ]
+    },
+    "tsum_other_pilot_train": {
+      "rationale": "Two Tsum documents assigned to pilot train.",
+      "documents": [
+        "Tsum_0001_0019",
+        "Tsum_0001_0023"
+      ]
+    }
+  },
+  "split_assignments": {
+    "val": [
+      "doc:DNA_0004_0018",
+      "doc:DNA_0003_0046",
+      "doc:DNA_0014_0004",
+      "doc:EAP760_1_1_21",
+      "k_0348_kulamana_giri",
+      "doc:K_0282_0001",
+      "doc:PD_0002_0001",
+      "l_1200_other_lokabhara",
+      "doc:PN_0016_0004",
+      "doc:MUSTANG_MHR_272",
+      "doc:JOSHI_1862_ADARSA22"
+    ],
+    "test": [
+      "doc:DNA_0002_0066",
+      "doc:DNA_0001_0109",
+      "doc:DNA_0014_0046",
+      "eap760_1_3_gayalal_letters",
+      "k_0282_badikot_deeds",
+      "doc:K_0625_0039",
+      "doc:K_0282_0020",
+      "doc:LD_0001_0001",
+      "tsum_summons_receipt_pilot_test",
+      "doc:E_3446_0001",
+      "doc:AN102_VELVO_1926",
+      "doc:MUSTANG_MHR_154"
+    ]
+  }
+}

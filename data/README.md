@@ -5,6 +5,7 @@ Quick index to every local dataset in the workspace. Large images, raw scans, an
 | Dataset | Local path | Size / Count | Purpose |
 | --- | --- | --- | --- |
 | **Verified Old Nepali Manuscript Lines (ready to browse / train)** | `data/verified_manuscript_lines/` | **2,005 line PNGs** across **108 manuscripts** (`manifest.csv` + `images/<document>/`) | Clean per-manuscript export built from `approval_v2/approved_pairs.csv` |
+| **Locked Stage 2 Research Splits (`research_v1`)** | `data/verified_manuscript_lines/splits/research_v1/` | **1,447 train / 249 val / 309 test** (`294` unexposed test, `64` archival groups, `103`-char unified vocab) | Manuscript- and hand-grouped splits + leakage/CTC audit (`python -m src.manuscripts.build_research_splits`) |
 | **Real-Line Approval & Audit Source of Truth** | `data/stage2_htr/manuscript_lines/approval_v2/` | `approved_pairs.csv` (2,005 verified) · `approval_ledger.csv` (3,224 reconciled) | Full provenance, review sheets, recrop/recovery geometry, and cryptographic verifier |
 | **MANTRA-Synth100k — Stage 2 HTR Manifests & Charset** | `data/stage2_htr/releases/label_review_v1/` | **100,000 lines** (79,243 train / 12,649 val / 8,108 test) · 97 chars + blank | Active synthetic training release configured in `configs/stage2_data_synth100k.yaml` |
 | **MANTRA-Synth100k — Stage 1 Images & Source Release** | `data/stage1_synthetic/` | 100,000 active PNGs + 382 quarantine audit PNGs, fonts, source text, `releases/label_review_v1/` | Source images and generation inputs for `MANTRA-Synth100k` |
