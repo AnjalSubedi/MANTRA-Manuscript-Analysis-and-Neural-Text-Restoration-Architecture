@@ -223,6 +223,7 @@ class HTRLineDataset(Dataset):
             "text": text,
             "image_path": image_path,
             "line_id": row.get("line_id", ""),
+            "document": row.get("document", ""),
             "split": row.get("split", ""),
             "width": int(original_size[0]),
             "height": int(original_size[1]),

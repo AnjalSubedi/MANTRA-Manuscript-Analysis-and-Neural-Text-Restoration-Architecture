@@ -59,6 +59,7 @@ def htr_collate_fn(batch: list[dict], pad_value: float = 1.0) -> dict:
     texts: list[str] = []
     image_paths: list[str] = []
     line_ids: list[str] = []
+    documents: list[str] = []
     domains: list[str] = []
     degradation_profiles: list[str] = []
     difficulty_buckets: list[str] = []
@@ -83,6 +84,7 @@ def htr_collate_fn(batch: list[dict], pad_value: float = 1.0) -> dict:
         texts.append(s["text"])
         image_paths.append(s["image_path"])
         line_ids.append(s.get("line_id", ""))
+        documents.append(s.get("document", ""))
         domains.append(s.get("domain", ""))
         degradation_profiles.append(s.get("degradation_profile", ""))
         difficulty_buckets.append(s.get("difficulty_bucket", ""))
@@ -95,6 +97,7 @@ def htr_collate_fn(batch: list[dict], pad_value: float = 1.0) -> dict:
         "texts": texts,
         "image_paths": image_paths,
         "line_ids": line_ids,
+        "documents": documents,
         "domains": domains,
         "degradation_profiles": degradation_profiles,
         "difficulty_buckets": difficulty_buckets,

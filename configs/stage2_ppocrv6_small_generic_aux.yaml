@@ -1,0 +1,13 @@
+# Stage 2 ablation: PP-OCRv6 Small + matched non-linguistic generic auxiliary head.
+architecture: ppocrv6
+variant: small
+aux_mode: generic_coarse
+aux_weight: 0.3
+seed: 42
+epochs: 40
+learning_rate: 0.0003
+weight_decay: 0.0001
+gradient_clip: 5.0
+width_bucket_batches: 16
+checkpoint_every_steps: 200
+log_every_steps: 25

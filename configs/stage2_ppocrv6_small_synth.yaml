@@ -1,0 +1,12 @@
+# Stage 2 synthetic pretraining: plain PP-OCRv6 Small on MANTRA-Synth100k.
+architecture: ppocrv6
+variant: small
+aux_mode: none
+seed: 42
+epochs: 12
+learning_rate: 0.001
+weight_decay: 0.0001
+gradient_clip: 5.0
+width_bucket_batches: 32
+checkpoint_every_steps: 500
+log_every_steps: 100

@@ -76,3 +76,25 @@ class CRNN(nn.Module):
         encoded, _ = pad_packed_sequence(encoded, batch_first=True, total_length=columns.shape[1])
         log_probs = self.classifier(encoded).log_softmax(dim=-1)
         return log_probs.transpose(0, 1).contiguous(), input_lengths
+
+
+def build_model(model_options: dict) -> nn.Module:
+    """Instantiate either the legacy CRNN or PP-OCRv6 CTC model from checkpoint options."""
+    arch = model_options.get("architecture", "crnn")
+    if arch == "crnn":
+        return CRNN(
+            num_classes=model_options["num_classes"],
+            image_height=model_options["image_height"],
+            hidden_size=model_options["hidden_size"],
+        )
+    if arch == "ppocrv6":
+        from stage2_htr.ppocr_model import PPOCRv6CTC
+
+        return PPOCRv6CTC(
+            num_classes=model_options["num_classes"],
+            image_height=model_options["image_height"],
+            variant=model_options.get("variant", "small"),
+            aux_mode=model_options.get("aux_mode", "none"),
+        )
+    raise ValueError(f"Unsupported architecture in model_options: {arch!r}")
+

@@ -14,7 +14,9 @@ if __name__ == "__main__" and not __package__:
 from stage2_htr.config import DEFAULT_CONFIG, PROJECT_ROOT, load_data_config
 
 
-def package_training_data(output, *, data_config=DEFAULT_CONFIG, data_root=PROJECT_ROOT):
+def package_training_data(
+    output, *, data_config=DEFAULT_CONFIG, data_root=PROJECT_ROOT, include_test=False
+):
     """Keep the release paths intact so the same manifests work after extraction."""
     root = Path(data_root).resolve()
     paths = load_data_config(data_config, project_root=root)["paths"]
@@ -24,17 +26,22 @@ def package_training_data(output, *, data_config=DEFAULT_CONFIG, data_root=PROJE
     output.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(prefix=output.name + ".", suffix=".part", dir=output.parent, delete=False) as stream:
         partial = Path(stream.name)
+    keys = ["charset_json", "manifest_train", "manifest_val"]
+    if include_test:
+        for extra in ("manifest_test", "manifest_test_unexposed", "manifest_pilot_test_23"):
+            if extra in paths:
+                keys.append(extra)
     included = set()
     try:
         with (ZipFile(partial, "w", compression=ZIP_STORED) as archive,
               ThreadPoolExecutor(max_workers=16) as readers):
-            for key in ("charset_json", "manifest_train", "manifest_val"):
+            for key in keys:
                 source = Path(paths[key]).resolve()
                 archive.write(source, source.relative_to(root).as_posix(), compress_type=ZIP_DEFLATED)
                 if not key.startswith("manifest_"):
                     continue
                 image_names = []
-                with source.open(encoding="utf-8", newline="") as stream:
+                with source.open(encoding="utf-8-sig", newline="") as stream:
                     for row in csv.DictReader(stream):
                         image = Path(row["image_path"])
                         if image.is_absolute() or image.anchor or ".." in image.parts:
@@ -63,8 +70,11 @@ def main(argv=None):
     parser.add_argument("output", type=Path)
     parser.add_argument("--data-config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--data-root", type=Path, default=PROJECT_ROOT)
+    parser.add_argument("--include-test", action="store_true", help="Also package configured test manifests and images")
     args = parser.parse_args(argv)
-    package_training_data(args.output, data_config=args.data_config, data_root=args.data_root)
+    package_training_data(
+        args.output, data_config=args.data_config, data_root=args.data_root, include_test=args.include_test
+    )
 
 
 if __name__ == "__main__":

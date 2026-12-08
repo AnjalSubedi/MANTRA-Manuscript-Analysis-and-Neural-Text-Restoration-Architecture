@@ -1,7 +1,7 @@
 """Score a trained MANTRA line recognizer and save its transcriptions."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import sys
@@ -18,7 +18,8 @@ from stage2_htr.config import DEFAULT_CONFIG, PROJECT_ROOT, dataset_options, loa
 from stage2_htr.ctc import greedy_decode
 from stage2_htr.dataset import HTRLineDataset
 from stage2_htr.metrics import edit_distance
-from stage2_htr.model import CRNN
+from stage2_htr.model import build_model
+from stage2_htr.orthography import diplomatic_mark_stats, normalize_sensitivity_text
 from stage2_htr.train import CHECKPOINT_VERSION, bucket_batches, file_sha256, resized_width_hint, write_metrics
 
 
@@ -27,15 +28,22 @@ def predict(model, loader, id_to_char, device, stream):
     vocabulary = set(id_to_char.values())
     unsupported = Counter()
     lines = scored = edits = reference_characters = exact_matches = blank_predictions = 0
+    norm_edits = norm_ref_chars = 0
+    doc_edits: dict[str, int] = defaultdict(int)
+    doc_chars: dict[str, int] = defaultdict(int)
+    scored_preds: list[str] = []
+    scored_refs: list[str] = []
     next_update = 1000
     for batch in loader:
         images = batch["images"].to(device, non_blocking=device.type == "cuda")
         log_probs, lengths = model(images, batch["processed_widths"])
         predictions = greedy_decode(log_probs, lengths, id_to_char)
-        for line_id, path, reference, prediction in zip(
-            batch["line_ids"], batch["image_paths"], batch["texts"], predictions, strict=True,
+        documents = batch.get("documents") or ["" for _ in predictions]
+        for line_id, doc_id, path, reference, prediction in zip(
+            batch["line_ids"], documents, batch["image_paths"], batch["texts"], predictions, strict=True,
         ):
-            record = {"line_id": line_id, "image_path": path, "prediction": prediction,
+            doc_id = (doc_id or "").strip()
+            record = {"line_id": line_id, "document": doc_id, "image_path": path, "prediction": prediction,
                       "reference": None, "character_edits": None}
             lines += 1
             blank_predictions += not prediction
@@ -47,16 +55,35 @@ def predict(model, loader, id_to_char, device, stream):
                 reference_characters += len(reference)
                 exact_matches += distance == 0
                 unsupported.update(char for char in reference if char not in vocabulary)
+                norm_pred = normalize_sensitivity_text(prediction)
+                norm_ref = normalize_sensitivity_text(reference)
+                norm_edits += edit_distance(norm_pred, norm_ref)
+                norm_ref_chars += len(norm_ref)
+                if doc_id:
+                    doc_edits[doc_id] += distance
+                    doc_chars[doc_id] += len(reference)
+                scored_preds.append(prediction)
+                scored_refs.append(reference)
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")
         if lines >= next_update:
             print(f"Evaluated {lines:,}/{len(loader.dataset):,} lines", flush=True)
             next_update += 1000
+    per_doc_cer = {
+        doc: round(doc_edits[doc] / doc_chars[doc], 6)
+        for doc in sorted(doc_chars) if doc_chars[doc] > 0
+    }
+    macro_doc_cer = sum(per_doc_cer.values()) / len(per_doc_cer) if per_doc_cer else None
     return {
         "lines": lines, "scored_lines": scored, "character_edits": edits,
         "reference_characters": reference_characters,
         "cer": edits / reference_characters if reference_characters else None,
+        "normalized_cer": norm_edits / norm_ref_chars if norm_ref_chars else None,
+        "manuscript_macro_cer": macro_doc_cer,
+        "scored_manuscripts": len(per_doc_cer),
+        "per_manuscript_cer": per_doc_cer,
         "exact_matches": exact_matches, "exact_line_rate": exact_matches / scored if scored else None,
         "blank_predictions": blank_predictions, "out_of_vocabulary_reference_characters": dict(unsupported),
+        "diplomatic_mark_retention": diplomatic_mark_stats(scored_preds, scored_refs) if scored else {},
     }
 
 
@@ -95,7 +122,7 @@ def evaluate(args):
     if device_name == "auto":
         device_name = "cuda" if torch.cuda.is_available() else "cpu"
     device = torch.device(device_name)
-    model = CRNN(**checkpoint["model_options"])
+    model = build_model(checkpoint["model_options"])
     model.load_state_dict(checkpoint["model_state_dict"], strict=True)
     model.to(device).eval()
     loader_options = {} if args.workers is None else {"num_workers": args.workers}

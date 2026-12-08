@@ -23,7 +23,9 @@ from stage2_htr.config import DEFAULT_CONFIG, PROJECT_ROOT, dataset_options, loa
 from stage2_htr.ctc import ctc_loss, greedy_decode
 from stage2_htr.dataset import HTRLineDataset
 from stage2_htr.metrics import character_error_counts
-from stage2_htr.model import CRNN
+from stage2_htr.model import CRNN, build_model
+from stage2_htr.orthography import encode_aux_text
+from stage2_htr.ppocr_model import VALID_AUX_MODES
 
 TRAIN_CONFIG = PROJECT_ROOT / "configs/stage2_crnn_ctc.yaml"
 CHECKPOINT_VERSION = 1
@@ -38,13 +40,31 @@ class Progress:
     loss_sum: float = 0.0
 
 
-def training_settings(path, epochs=None):
+def training_settings(path, epochs=None, *, seed=None):
     settings = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     if not isinstance(settings, dict):
         raise ValueError("Training config must contain a YAML mapping")
     if epochs is not None:
         settings["epochs"] = epochs
-    for name in ("epochs", "hidden_size", "width_bucket_batches", "checkpoint_every_steps", "log_every_steps"):
+    if seed is not None:
+        settings["seed"] = seed
+    arch = settings.get("architecture", "crnn")
+    if arch not in ("crnn", "ppocrv6"):
+        raise ValueError(f"architecture must be 'crnn' or 'ppocrv6', got {arch!r}")
+    int_keys = ["epochs", "width_bucket_batches", "checkpoint_every_steps", "log_every_steps"]
+    if arch == "crnn":
+        int_keys.append("hidden_size")
+    else:
+        variant = settings.get("variant", "small")
+        if variant not in ("tiny", "small", "medium"):
+            raise ValueError(f"variant must be 'tiny', 'small', or 'medium', got {variant!r}")
+        aux_mode = settings.get("aux_mode", "none")
+        if aux_mode not in VALID_AUX_MODES:
+            raise ValueError(f"aux_mode must be one of {VALID_AUX_MODES}, got {aux_mode!r}")
+        aux_weight = settings.get("aux_weight", 0.0 if aux_mode == "none" else 0.3)
+        if type(aux_weight) not in (int, float) or not math.isfinite(aux_weight) or aux_weight < 0:
+            raise ValueError("aux_weight must be finite and nonnegative")
+    for name in int_keys:
         if type(settings.get(name)) is not int or settings[name] < 1:
             raise ValueError(f"{name} must be a positive integer")
     for name in ("learning_rate", "weight_decay", "gradient_clip"):
@@ -119,36 +139,74 @@ def write_metrics(path, payload):
     temporary.replace(path)
 
 
+def _classifier_keys(model_options: dict) -> tuple[str, str]:
+    arch = model_options.get("architecture", "crnn")
+    if arch == "crnn":
+        return ("classifier.weight", "classifier.bias")
+    if arch == "ppocrv6":
+        if model_options.get("variant", "small") == "tiny":
+            return ("recognizer.head.fc2.weight", "recognizer.head.fc2.bias")
+        return ("recognizer.head.fc.weight", "recognizer.head.fc.bias")
+    raise ValueError(f"Unsupported architecture: {arch!r}")
+
+
 def initialize_from_checkpoint(model, path, model_options, id_to_char):
-    """Load best weights, retaining initialized rows for newly appended characters."""
+    """Load best weights, retaining initialized rows for newly appended characters
+    and permitting auxiliary head changes during PP-OCRv6 fine-tuning."""
     saved = torch.load(path, map_location="cpu", weights_only=True)
     if saved.get("format_version") != CHECKPOINT_VERSION or "id_to_char" not in saved:
         raise ValueError("--init-from expects a best.pt checkpoint")
     source_options = saved["model_options"]
     source_count = source_options["num_classes"]
-    if source_options != {**model_options, "num_classes": source_count}:
+    comparable_source = {k: v for k, v in source_options.items() if k not in ("num_classes", "aux_mode")}
+    comparable_target = {k: v for k, v in model_options.items() if k not in ("num_classes", "aux_mode")}
+    if comparable_source != comparable_target:
         raise ValueError("Initial checkpoint and target model architectures differ")
     source_chars = saved["id_to_char"]
     if (set(source_chars) != set(range(source_count)) or source_count > model_options["num_classes"]
             or any(id_to_char.get(index) != char for index, char in source_chars.items())):
         raise ValueError("The target vocabulary must preserve all initial character IDs")
 
-    state = saved["model_state_dict"]
+    state = dict(saved["model_state_dict"])
+    target = model.state_dict()
     if source_count != model_options["num_classes"]:
-        state = dict(state)
-        target = model.state_dict()
-        for name in ("classifier.weight", "classifier.bias"):
+        for name in _classifier_keys(model_options):
             existing_rows = target[name][:source_count]
             if existing_rows.shape != state[name].shape:
                 raise ValueError("Initial checkpoint classifier dimensions differ from its vocabulary")
             existing_rows.copy_(state[name])
             state[name] = target[name]
+
+    # Allow fine-tuning with a different auxiliary head mode (e.g. plain -> orthographic)
+    source_aux = source_options.get("aux_mode", "none")
+    target_aux = model_options.get("aux_mode", "none")
+    if source_aux != target_aux:
+        for k in list(state):
+            if k.startswith("aux_head."):
+                del state[k]
+        for k, v in target.items():
+            if k.startswith("aux_head."):
+                state[k] = v
+
     model.load_state_dict(state, strict=True)
     return file_sha256(path)
 
 
-def forward_loss(model, batch, device):
+def _encode_aux_batch(texts: list[str], aux_mode: str) -> tuple[torch.Tensor, torch.Tensor]:
+    encoded = [encode_aux_text(t, aux_mode) for t in texts]
+    lengths = torch.tensor([len(seq) for seq in encoded], dtype=torch.long)
+    flat = [cid for seq in encoded for cid in seq]
+    return torch.tensor(flat, dtype=torch.long), lengths
+
+
+def forward_loss(model, batch, device, *, aux_mode: str = "none", aux_weight: float = 0.0):
     images = batch["images"].to(device, non_blocking=device.type == "cuda")
+    if aux_mode != "none" and aux_weight > 0.0 and getattr(model, "aux_head", None) is not None:
+        log_probs, lengths, aux_log_probs = model(images, batch["processed_widths"], return_aux=True)
+        char_loss = ctc_loss(log_probs, batch["labels"], lengths, batch["label_lengths"])
+        aux_labels, aux_lengths = _encode_aux_batch(batch["texts"], aux_mode)
+        aux_loss = ctc_loss(aux_log_probs, aux_labels, lengths, aux_lengths)
+        return char_loss + aux_weight * aux_loss, log_probs, lengths
     log_probs, lengths = model(images, batch["processed_widths"])
     return ctc_loss(log_probs, batch["labels"], lengths, batch["label_lengths"]), log_probs, lengths
 
@@ -197,15 +255,28 @@ def run_training(args, settings, data_config, device):
         name: file_sha256(paths[name])
         for name in ("manifest_train", "manifest_val", "charset_json")
     }
-    model_options = {"num_classes": train_data.num_classes, "image_height": train_data.image_height,
-                     "hidden_size": settings["hidden_size"]}
+    arch = settings.get("architecture", "crnn")
+    aux_mode = settings.get("aux_mode", "none") if arch == "ppocrv6" else "none"
+    aux_weight = float(settings.get("aux_weight", 0.0 if aux_mode == "none" else 0.3)) if arch == "ppocrv6" else 0.0
+    if arch == "crnn":
+        model_options = {"num_classes": train_data.num_classes, "image_height": train_data.image_height,
+                         "hidden_size": settings["hidden_size"]}
+    else:
+        model_options = {
+            "architecture": "ppocrv6",
+            "variant": settings.get("variant", "small"),
+            "num_classes": train_data.num_classes,
+            "image_height": train_data.image_height,
+            "aux_mode": aux_mode,
+        }
     contract = {
         "data_options": data_config["dataset"], "data_sha256": hashes, "line_counts": line_counts,
         "model_options": model_options, "batch_size": batch_size,
         **{key: settings[key] for key in ("seed", "learning_rate", "weight_decay", "gradient_clip", "width_bucket_batches")},
+        **({"aux_weight": aux_weight} if arch == "ppocrv6" and aux_mode != "none" else {}),
     }
     torch.manual_seed(settings["seed"])
-    model = CRNN(**model_options).to(device)
+    model = build_model(model_options).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=settings["learning_rate"],
                                   weight_decay=settings["weight_decay"])
     progress, history, best = Progress(), [], None
@@ -296,7 +367,7 @@ def run_training(args, settings, data_config, device):
         model.train()
         for batch in loader(train_data, remaining, seed):
             optimizer.zero_grad(set_to_none=True)
-            loss, _, _ = forward_loss(model, batch, device)
+            loss, _, _ = forward_loss(model, batch, device, aux_mode=aux_mode, aux_weight=aux_weight)
             loss_value = loss.item()
             if not math.isfinite(loss_value):
                 raise RuntimeError(f"Non-finite training loss before step {progress.step + 1}")
@@ -350,6 +421,7 @@ def main(argv=None):
     parser.add_argument("--workers", type=int)
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--epochs", type=int)
+    parser.add_argument("--seed", type=int, help="Override the random seed from --config")
     starting_point = parser.add_mutually_exclusive_group()
     starting_point.add_argument("--resume", type=Path, help="Continue an existing run from its last.pt")
     starting_point.add_argument("--init-from", type=Path, help="Start a new run from a best.pt with a fresh optimizer")
@@ -371,7 +443,7 @@ def main(argv=None):
     args.data_root = args.data_root.resolve()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     try:
-        settings = training_settings(args.config, args.epochs)
+        settings = training_settings(args.config, args.epochs, seed=args.seed)
         data_config = load_data_config(args.data_config, project_root=args.data_root)
         with run_lock(args.output_dir):
             run_training(args, settings, data_config, device)

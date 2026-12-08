@@ -1,0 +1,21 @@
+# Stage 2 HTR data config: locked research_v1 real Old Nepali splits for matched CRNN-CTC (h=64).
+
+dataset:
+  image_height: 64
+  max_width: null          # matches phase5 synthetic CRNN-CTC pretraining
+  invert_image: false
+  pixel_range: [0.0, 1.0]
+  augment: false
+
+paths:
+  manifest_train:          data/verified_manuscript_lines/splits/research_v1/train.csv
+  manifest_val:            data/verified_manuscript_lines/splits/research_v1/val.csv
+  manifest_test:           data/verified_manuscript_lines/splits/research_v1/test.csv
+  manifest_test_unexposed: data/verified_manuscript_lines/splits/research_v1/test_unexposed.csv
+  manifest_pilot_test_23:  data/verified_manuscript_lines/splits/research_v1/pilot_test_23.csv
+  charset_json:            data/verified_manuscript_lines/splits/research_v1/charset_stage2_unified.json
+
+dataloader:
+  batch_size: 16
+  num_workers: 2
+  pin_memory: false

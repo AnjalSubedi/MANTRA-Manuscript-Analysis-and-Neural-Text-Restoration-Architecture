@@ -1,0 +1,20 @@
+# Stage 2 HTR data config: MANTRA-Synth100k for PP-OCRv6 Small pretraining (h=96, bright-ink).
+
+dataset:
+  image_height: 96
+  max_width: 2560          # matches Kraken PP-OCRv6 width bound (skips 17/79,243 over-wide synth lines)
+  invert_image: true       # bright ink on dark background (matches Kraken ImageInputTransforms)
+  pixel_range: [0.0, 1.0]
+  augment: false
+
+paths:
+  manifest_train: data/stage2_htr/releases/label_review_v1/manifests/htr_train.csv
+  manifest_val:   data/stage2_htr/releases/label_review_v1/manifests/htr_val.csv
+  manifest_test:  data/stage2_htr/releases/label_review_v1/manifests/htr_test.csv
+  manifest_all:   data/stage2_htr/releases/label_review_v1/manifests/htr_all.csv
+  charset_json:   data/stage2_htr/releases/label_review_v1/vocab/charset_synth100k.json
+
+dataloader:
+  batch_size: 32
+  num_workers: 2
+  pin_memory: false

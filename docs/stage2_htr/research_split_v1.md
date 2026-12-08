@@ -68,4 +68,4 @@ All 108 manuscripts are partitioned into **64 archival/hand groups** (`17` multi
 | `test_unexposed.csv` | `007ad1d68fecc38281892c9b444d3724ca17571a459d48d87eb36f5bc1d0c789` |
 | `pilot_test_23.csv` | `37572fcff2673bfc80401385f360bdc5a3d6d60b5edd7b472f70a76045eb667d` |
 | `document_groups.csv` | `21e11e6cb6f17d78a7f567c0564c6ed37ba14c7eaa4db21427ca63c0af7338d8` |
-| `charset_stage2_unified.json` | `d18ab88238ed282e777e36f992e925ebff35e473b98fe47536e85eb528953e22` |
+| `charset_stage2_unified.json` | `9fed09eaf298d989f2d18a1487eb426a671d64a3996434afd650628905da26dc` |

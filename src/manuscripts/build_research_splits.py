@@ -342,7 +342,7 @@ def build_research_splits(
         ],
         "characters": unified_chars,
         "char_to_id": {ch: idx + 1 for idx, ch in enumerate(unified_chars)},
-        "id_to_char": {str(idx + 1): ch for idx, ch in enumerate(unified_chars)},
+        "id_to_char": {"0": "<BLANK>", **{str(idx + 1): ch for idx, ch in enumerate(unified_chars)}},
         "num_characters": len(unified_chars),
         "num_classes": len(unified_chars) + 1,
     }
