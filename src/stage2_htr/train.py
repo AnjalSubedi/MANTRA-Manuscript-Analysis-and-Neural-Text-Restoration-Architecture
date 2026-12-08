@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+import gc
 import hashlib
 import json
 import math
@@ -11,6 +12,9 @@ from pathlib import Path
 import random
 import sys
 import time
+
+# Cap oneDNN/MKL-DNN primitive cache before PyTorch loads to prevent host RAM bloat across bucketed widths.
+os.environ.setdefault("LRU_CACHE_CAPACITY", "64")
 
 import torch
 from torch.utils.data import Subset
@@ -168,6 +172,17 @@ def write_metrics(path, payload):
     temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
                          encoding="utf-8")
     temporary.replace(path)
+
+
+def _host_rss_mb() -> float | None:
+    status = Path("/proc/self/status")
+    if status.is_file():
+        for line in status.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.startswith("VmRSS:"):
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    return round(int(parts[1]) / 1024.0, 1)
+    return None
 
 
 def append_progress_jsonl(path, payload):
@@ -533,10 +548,14 @@ def run_training(args, settings, data_config, device):
     batches_per_epoch = len(bucket_batches(widths["train"], batch_size, bucket_size, max_batch_width=max_batch_width))
     total_steps = max(1, settings["epochs"] * batches_per_epoch)
 
+    pad_multiple = 64 if arch == "ppocrv6" else 1
+
     def loader(dataset, batches, seed):
         # Loader worker seeding must not change the model's dropout RNG on resume.
+        # Keep pin_memory disabled so dynamic batch widths do not grow PyTorch's host allocator cache.
         return make_dataloader(dataset, data_config, batch_size=1, batch_sampler=batches,
-                               num_workers=workers, pin_memory=device.type == "cuda",
+                               num_workers=workers, pin_memory=False,
+                               pad_to_multiple=pad_multiple,
                                generator=torch.Generator().manual_seed(seed))
 
     val_loader = loader(val_data, val_batches, settings["seed"])
@@ -644,11 +663,13 @@ def run_training(args, settings, data_config, device):
                     round(torch.cuda.max_memory_allocated(device) / (1024 * 1024), 1)
                     if device.type == "cuda" else None
                 )
+                ram_mb = _host_rss_mb()
                 vram_str = f" | VRAM {vram_mb:.0f}MB" if vram_mb is not None else ""
+                ram_str = f" | RAM {ram_mb:.0f}MB" if ram_mb is not None else ""
                 print(
                     f"[{pct:5.1f}%] Ep {epoch}/{settings['epochs']} b {progress.batches_done}/{len(batches)} "
                     f"step {progress.step}/{total_steps} | CTC {loss_value:.4f} ({', '.join(parts)}) | "
-                    f"lr {step_lr:.2e} | {rate:.2f} steps/s{vram_str} | ETA {eta}",
+                    f"lr {step_lr:.2e} | {rate:.2f} steps/s{vram_str}{ram_str} | ETA {eta}",
                     flush=True,
                 )
                 append_progress_jsonl(progress_log, {
@@ -665,7 +686,10 @@ def run_training(args, settings, data_config, device):
                     "loss_aux_ctc": round(breakdown["aux_ctc"], 5) if breakdown["aux_ctc"] is not None else None,
                     "steps_per_sec": round(rate, 3),
                     "vram_mb": vram_mb,
+                    "ram_mb": ram_mb,
                 })
+            if progress.step % 200 == 0:
+                gc.collect()
             if progress.step % settings["checkpoint_every_steps"] == 0:
                 checkpoint("running")
             if budget_exhausted():
@@ -674,6 +698,7 @@ def run_training(args, settings, data_config, device):
         if progress.batches_done < len(batches) or time_exhausted():
             break
         result = validate(model, val_loader, val_data.id_to_char, device, use_amp=use_amp)
+        gc.collect()
         training_loss = progress.loss_sum / progress.lines_seen
         history.append({"epoch": epoch, "step": progress.step, "train_loss": training_loss,
                         "train_lines": progress.lines_seen, "validation": result})

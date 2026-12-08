@@ -9,7 +9,7 @@ batch and concatenates CTC labels into a flat tensor, ready for
 import torch
 
 
-def htr_collate_fn(batch: list[dict], pad_value: float = 1.0) -> dict:
+def htr_collate_fn(batch: list[dict], pad_value: float = 1.0, pad_to_multiple: int = 1) -> dict:
     """Collate a list of HTRLineDataset samples into a single batch dict.
 
     Padding strategy
@@ -47,8 +47,10 @@ def htr_collate_fn(batch: list[dict], pad_value: float = 1.0) -> dict:
     """
     if not batch:
         raise ValueError("Cannot collate an empty batch")
-    # Determine max width in this batch
+    # Determine max width in this batch (optionally quantized to limit dynamic shapes)
     max_w = max(s["image"].shape[2] for s in batch)
+    if pad_to_multiple > 1:
+        max_w = ((max_w + pad_to_multiple - 1) // pad_to_multiple) * pad_to_multiple
     height = batch[0]["image"].shape[1]  # all are target_height (64)
 
     images = []

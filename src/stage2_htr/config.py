@@ -63,12 +63,13 @@ def make_dataloader(dataset, config, **overrides):
 
     options = dict(config["dataloader"])
     options.update(overrides)
+    pad_to_multiple = int(options.pop("pad_to_multiple", 1))
     underlying = dataset
     while isinstance(underlying, Subset):
         underlying = underlying.dataset
     invert = getattr(underlying, "invert_image", config["dataset"]["invert_image"])
     return DataLoader(
         dataset, collate_fn=partial(
-            htr_collate_fn, pad_value=0.0 if invert else 1.0
+            htr_collate_fn, pad_value=0.0 if invert else 1.0, pad_to_multiple=pad_to_multiple
         ), **options,
     )

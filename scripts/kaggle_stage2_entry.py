@@ -99,6 +99,33 @@ def locate_checkpoint(input_root: Path, mode: str) -> Path:
     raise ValueError(f"Unsupported checkpoint lookup mode: {mode!r}")
 
 
+def seed_synth_resume_checkpoints(input_root: Path, output_root: Path, seeds: list[int]) -> None:
+    """Copy a saved ppocr_synth resume checkpoint folder from /kaggle/input if last.pt is absent locally."""
+    for seed in seeds:
+        run_dir = output_root / f"ppocr_synth_seed{seed}"
+        if (run_dir / "last.pt").is_file():
+            continue
+        target_folder_name = f"ppocr_synth_seed{seed}"
+        src_dir = next(
+            (
+                p for p in sorted(input_root.rglob(target_folder_name))
+                if p.is_dir() and (p / "last.pt").is_file()
+            ),
+            None,
+        )
+        if src_dir is None:
+            continue
+        run_dir.mkdir(parents=True, exist_ok=True)
+        copied = []
+        for fname in ("best.pt", "last.pt", "metrics.json", "progress.jsonl"):
+            src = src_dir / fname
+            if src.is_file():
+                shutil.copy2(src, run_dir / fname)
+                copied.append(fname)
+        if copied:
+            print(f"Seeded resume state for {target_folder_name} from {src_dir}: {', '.join(copied)}", flush=True)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("synth", "crnn", "ppocr_real"), required=True)
@@ -111,11 +138,6 @@ def main(argv=None) -> int:
     parser.add_argument("--time-limit-minutes", type=float, default=600.0)
     args = parser.parse_args(argv)
 
-    import torch
-    print(f"PyTorch {torch.__version__} | CUDA available: {torch.cuda.is_available()}", flush=True)
-    if torch.cuda.is_available():
-        print(f"GPU: {torch.cuda.get_device_name(0)}", flush=True)
-
     data_root = assemble_data_root(
         args.input_root,
         args.temp_root,
@@ -124,11 +146,13 @@ def main(argv=None) -> int:
     )
 
     if args.mode == "synth":
+        seeds = args.seeds or [42]
         output_root = args.work_root / "ppocr_synth"
+        seed_synth_resume_checkpoints(args.input_root, output_root, seeds)
         cmd = [
             sys.executable, "-B", str(PROJECT_ROOT / "scripts/run_stage2_suite.py"),
             "--experiments", "ppocr_synth",
-            "--seeds", *(str(s) for s in (args.seeds or [42])),
+            "--seeds", *(str(s) for s in seeds),
             "--data-root", str(data_root),
             "--output-root", str(output_root),
             "--device", "cuda",
@@ -173,7 +197,7 @@ def main(argv=None) -> int:
     env = {
         **os.environ,
         "PYTHONUNBUFFERED": "1",
-        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "LRU_CACHE_CAPACITY": "64",
     }
     print("Executing:", " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=PROJECT_ROOT, env=env, check=True)

@@ -357,3 +357,42 @@ def test_max_batch_width_bucketing_and_trust_manifest_dimensions(data_files):
     assert len(ds) == 2
     assert len(ds.skipped_rows) == 1
     assert ds.skipped_rows[0]["reason"] == "ctc_width_stride"
+
+
+def test_collate_pad_to_multiple_64_and_ppocr_lengths() -> None:
+    from stage2_htr.collate import htr_collate_fn
+
+    sample_a = {
+        "image": torch.ones((1, 64, 97), dtype=torch.float32),
+        "label": torch.tensor([1, 2, 3], dtype=torch.long),
+        "label_length": 3,
+        "processed_width": 97,
+        "text": "अआइ",
+        "image_path": "a.png",
+        "line_id": "a",
+        "document": "doc1",
+        "domain": "synthetic",
+        "degradation_profile": "clean",
+        "difficulty_bucket": "clean",
+    }
+    sample_b = {
+        "image": torch.ones((1, 64, 130), dtype=torch.float32),
+        "label": torch.tensor([1, 2], dtype=torch.long),
+        "label_length": 2,
+        "processed_width": 130,
+        "text": "अआ",
+        "image_path": "b.png",
+        "line_id": "b",
+        "document": "doc1",
+        "domain": "synthetic",
+        "degradation_profile": "clean",
+        "difficulty_bucket": "clean",
+    }
+    batch = htr_collate_fn([sample_a, sample_b], pad_value=1.0, pad_to_multiple=64)
+    assert batch["images"].shape == (2, 1, 64, 192)
+    assert batch["processed_widths"].tolist() == [97, 130]
+
+    model = PPOCRv6CTC(num_classes=16, image_height=64, variant="tiny", aux_mode="none")
+    log_probs, lengths, _ = model(batch["images"], batch["processed_widths"], return_aux=True)
+    assert log_probs.shape == (192 // 8, 2, 16)
+    assert lengths.tolist() == [97 // 8, 130 // 8]

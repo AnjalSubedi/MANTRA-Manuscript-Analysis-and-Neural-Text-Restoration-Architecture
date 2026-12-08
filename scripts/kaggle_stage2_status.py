@@ -19,8 +19,8 @@ KERNELS = (
     {
         "key": "synth",
         "label": "PP-OCRv6 Synth100k Pretrain (Stage A)",
-        "slug": "anjal12/mantra-stage-2-pp-ocrv6-synth100k-pretrain",
-        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_synth",
+        "slug": "anjal12/mantra-stage-2-ppocrv6-synth100k-v3",
+        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_synth_v3",
         "out_dir": PROJECT_ROOT / "outputs/stage2_htr/pulled_synth",
     },
     {
