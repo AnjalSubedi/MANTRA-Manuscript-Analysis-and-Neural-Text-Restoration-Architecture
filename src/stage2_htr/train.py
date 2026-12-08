@@ -78,6 +78,9 @@ def training_settings(path, epochs=None, *, seed=None):
         raise ValueError("min_lr must be finite and nonnegative")
     if type(settings.get("amp", False)) is not bool:
         raise ValueError("amp must be true or false")
+    max_batch_width = settings.get("max_batch_width", None)
+    if max_batch_width is not None and (type(max_batch_width) is not int or max_batch_width < 1):
+        raise ValueError("max_batch_width must be null or a positive integer")
     for name in int_keys:
         if type(settings.get(name)) is not int or settings[name] < 1:
             raise ValueError(f"{name} must be a positive integer")
@@ -108,7 +111,7 @@ def resized_width_hint(row, height, pad_horizontal=0):
         return 0
 
 
-def bucket_batches(widths, batch_size, bucket_size, *, seed=None):
+def bucket_batches(widths, batch_size, bucket_size, *, seed=None, max_batch_width=None):
     """Group similar widths while keeping epoch ordering reproducible."""
     indices = list(range(len(widths)))
     rng = random.Random(seed)
@@ -117,7 +120,19 @@ def bucket_batches(widths, batch_size, bucket_size, *, seed=None):
     batches = []
     for start in range(0, len(indices), bucket_size):
         bucket = sorted(indices[start:start + bucket_size], key=widths.__getitem__)
-        batches.extend(bucket[offset:offset + batch_size] for offset in range(0, len(bucket), batch_size))
+        if max_batch_width is None:
+            batches.extend(bucket[offset:offset + batch_size] for offset in range(0, len(bucket), batch_size))
+        else:
+            current = []
+            for idx in bucket:
+                w = widths[idx]
+                if current and (len(current) >= batch_size or (len(current) + 1) * w > max_batch_width):
+                    batches.append(current)
+                    current = [idx]
+                else:
+                    current.append(idx)
+            if current:
+                batches.append(current)
     if seed is not None:
         rng.shuffle(batches)
     return batches
@@ -449,6 +464,9 @@ def run_training(args, settings, data_config, device):
         schedule_extras.update(schedule=schedule, warmup_steps=warmup_steps, min_lr=min_lr)
     if amp_requested:
         schedule_extras["amp"] = True
+    max_batch_width = settings.get("max_batch_width", None)
+    if max_batch_width is not None:
+        schedule_extras["max_batch_width"] = max_batch_width
     contract = {
         "data_options": data_config["dataset"], "data_sha256": hashes, "line_counts": line_counts,
         "model_options": model_options, "batch_size": batch_size,
@@ -511,8 +529,8 @@ def run_training(args, settings, data_config, device):
     )
     started = time.monotonic()
     initial_step = progress.step
-    val_batches = bucket_batches(widths["val"], batch_size, bucket_size)
-    batches_per_epoch = len(bucket_batches(widths["train"], batch_size, bucket_size))
+    val_batches = bucket_batches(widths["val"], batch_size, bucket_size, max_batch_width=max_batch_width)
+    batches_per_epoch = len(bucket_batches(widths["train"], batch_size, bucket_size, max_batch_width=max_batch_width))
     total_steps = max(1, settings["epochs"] * batches_per_epoch)
 
     def loader(dataset, batches, seed):
@@ -568,7 +586,7 @@ def run_training(args, settings, data_config, device):
     while progress.epoch <= settings["epochs"] and not budget_exhausted():
         epoch = progress.epoch
         seed = settings["seed"] + epoch
-        batches = bucket_batches(widths["train"], batch_size, bucket_size, seed=seed)
+        batches = bucket_batches(widths["train"], batch_size, bucket_size, seed=seed, max_batch_width=max_batch_width)
         remaining = batches[progress.batches_done:]
         model.train()
         for batch in loader(train_data, remaining, seed):
@@ -612,7 +630,7 @@ def run_training(args, settings, data_config, device):
             progress.batches_done += 1
             progress.lines_seen += count
             progress.loss_sum += count * loss_value
-            if progress.step % settings["log_every_steps"] == 0:
+            if progress.step == 1 or progress.step % settings["log_every_steps"] == 0:
                 elapsed = max(time.monotonic() - started, 1e-9)
                 rate = (progress.step - initial_step) / elapsed
                 pct = 100.0 * min(1.0, progress.step / total_steps)

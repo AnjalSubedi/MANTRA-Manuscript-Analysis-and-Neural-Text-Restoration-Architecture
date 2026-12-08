@@ -25,6 +25,7 @@ from stage2_htr.orthography import (
 from stage2_htr.ppocr_model import PPOCRv6CTC
 from stage2_htr.train import (
     CHECKPOINT_VERSION,
+    bucket_batches,
     compute_step_lr,
     file_sha256,
     initialize_from_checkpoint,
@@ -333,3 +334,26 @@ def test_augmentation_shape_range_and_cosine_dashboard(data_files, tmp_path):
     html_path, md_path = render_dashboard([tmp_path], tmp_path)
     assert "<svg" in html_path.read_text(encoding="utf-8")
     assert "ppocr_ortho" in md_path.read_text(encoding="utf-8")
+
+
+def test_max_batch_width_bucketing_and_trust_manifest_dimensions(data_files):
+    widths = [40, 60, 120, 180, 260, 50, 90]
+    batches = bucket_batches(widths, batch_size=4, bucket_size=7, seed=42, max_batch_width=200)
+    assert sorted(i for b in batches for i in b) == list(range(len(widths)))
+    for b in batches:
+        assert 1 <= len(b) <= 4
+        if len(b) > 1:
+            assert len(b) * max(widths[i] for i in b) <= 200
+
+    image, manifest, _, charset = data_files
+    p = manifest([
+        {"image_path": str(image("tight.png", width=24, height=64)), "text": "ककक", "width": "24", "height": "64"},
+        {"image_path": str(image("ok.png", width=80, height=64)), "text": "क", "width": "80", "height": "64"},
+        {"image_path": str(image("imp.png", width=16, height=64)), "text": "कखकखकखकखकख", "width": "16", "height": "64"},
+    ])
+    ds = HTRLineDataset(
+        p, charset, image_height=64, pad_horizontal=16, width_stride=8, trust_manifest_dimensions=True,
+    )
+    assert len(ds) == 2
+    assert len(ds.skipped_rows) == 1
+    assert ds.skipped_rows[0]["reason"] == "ctc_width_stride"

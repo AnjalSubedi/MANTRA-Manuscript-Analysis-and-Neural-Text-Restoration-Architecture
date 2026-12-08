@@ -2,9 +2,10 @@
 
 dataset:
   image_height: 96
-  max_width: 2560          # matches Kraken PP-OCRv6 width bound (skips 17/79,243 over-wide synth lines)
+  max_width: null          # variable-width PP-OCRv6 keeps 100% of val (12,649) and test (8,108) lines
   pad_horizontal: 16       # 16px left/right border padding (matches Kraken 7.1.1 ImageInputTransforms)
   width_stride: 8          # pre-filter lines whose target cannot fit in W // 8 CTC steps
+  trust_manifest_dimensions: true  # avoid 90k+ FUSE header opens on remote Kaggle mounts
   invert_image: true       # bright ink on dark background (matches Kraken ImageInputTransforms)
   pixel_range: [0.0, 1.0]
   augment: false

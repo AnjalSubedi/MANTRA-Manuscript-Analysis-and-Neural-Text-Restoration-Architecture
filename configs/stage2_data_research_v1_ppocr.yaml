@@ -5,6 +5,7 @@ dataset:
   max_width: null          # keeps all 1,447 train (incl. 16 wide lines) + 249 val + 309 test lines
   pad_horizontal: 16       # ensures 0 stride-8 CTC shortfalls across char, ortho, and generic heads
   width_stride: 8
+  trust_manifest_dimensions: true
   invert_image: true       # matches stage2_data_synth100k_ppocr.yaml
   pixel_range: [0.0, 1.0]
   augment: true            # applied to train split only in train.py

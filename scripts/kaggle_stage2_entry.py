@@ -108,7 +108,7 @@ def main(argv=None) -> int:
     parser.add_argument("--seeds", nargs="+", type=int)
     parser.add_argument("--batch-size", type=int)
     parser.add_argument("--workers", type=int, default=2)
-    parser.add_argument("--time-limit-minutes", type=float, default=540.0)
+    parser.add_argument("--time-limit-minutes", type=float, default=600.0)
     args = parser.parse_args(argv)
 
     import torch
@@ -170,7 +170,11 @@ def main(argv=None) -> int:
             "--time-limit-minutes", str(args.time_limit_minutes),
         ]
 
-    env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    env = {
+        **os.environ,
+        "PYTHONUNBUFFERED": "1",
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+    }
     print("Executing:", " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=PROJECT_ROOT, env=env, check=True)
 

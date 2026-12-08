@@ -95,7 +95,7 @@ def evaluate(args):
         raise ValueError("Expected a best.pt checkpoint from the CRNN–CTC trainer")
     options = dataset_options(config)
     def _eval_compatible(d):
-        return {k: v for k, v in d.items() if k not in ("augment", "width_stride")}
+        return {k: v for k, v in d.items() if k not in ("augment", "width_stride", "trust_manifest_dimensions")}
     if _eval_compatible(options) != _eval_compatible(checkpoint["data_options"]):
         raise ValueError("Input preprocessing differs from the checkpoint")
 
@@ -105,7 +105,7 @@ def evaluate(args):
     for name in checked_files:
         if file_sha256(paths[name]) != checkpoint["data_sha256"].get(name):
             raise ValueError(f"{name} differs from the data recorded in the checkpoint")
-    eval_options = {**options, "augment": False, "width_stride": None}
+    eval_options = {**options, "augment": False, "width_stride": None, "trust_manifest_dimensions": False}
     dataset = HTRLineDataset(manifest, paths["charset_json"], project_root=args.data_root,
                              encode_labels=False, **eval_options)
     if dataset.id_to_char != checkpoint["id_to_char"] or dataset.num_classes != checkpoint["model_options"]["num_classes"]:

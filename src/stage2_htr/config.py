@@ -28,6 +28,8 @@ def load_data_config(path=DEFAULT_CONFIG, *, project_root=PROJECT_ROOT):
         raise ValueError("dataset.invert_image must be true or false")
     if type(dataset.get("augment", False)) is not bool:
         raise ValueError("dataset.augment must be true or false")
+    if type(dataset.get("trust_manifest_dimensions", False)) is not bool:
+        raise ValueError("dataset.trust_manifest_dimensions must be true or false")
     pad_horizontal = dataset.get("pad_horizontal", 0)
     if type(pad_horizontal) is not int or pad_horizontal < 0:
         raise ValueError("dataset.pad_horizontal must be a nonnegative integer")
@@ -50,6 +52,8 @@ def dataset_options(config):
         opts["pad_horizontal"] = settings["pad_horizontal"]
     if settings.get("width_stride") is not None:
         opts["width_stride"] = settings["width_stride"]
+    if settings.get("trust_manifest_dimensions", False):
+        opts["trust_manifest_dimensions"] = True
     return opts
 
 

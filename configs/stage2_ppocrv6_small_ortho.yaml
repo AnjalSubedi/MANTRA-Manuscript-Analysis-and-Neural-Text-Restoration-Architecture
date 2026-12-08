@@ -13,6 +13,7 @@ schedule: cosine
 warmup_steps: 180
 min_lr: 0.00001
 amp: true
+max_batch_width: 24576
 width_bucket_batches: 16
 checkpoint_every_steps: 200
 log_every_steps: 25

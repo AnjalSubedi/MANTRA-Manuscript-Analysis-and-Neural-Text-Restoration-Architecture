@@ -120,6 +120,7 @@ class HTRLineDataset(Dataset):
         encode_labels: bool = True,
         pad_horizontal: int = 0,
         width_stride: int | None = None,
+        trust_manifest_dimensions: bool = False,
     ):
         super().__init__()
         self.image_height = image_height
@@ -130,6 +131,7 @@ class HTRLineDataset(Dataset):
         self.encode_labels = encode_labels
         self.pad_horizontal = pad_horizontal
         self.width_stride = width_stride
+        self.trust_manifest_dimensions = trust_manifest_dimensions
         self.project_root = Path(project_root) if project_root else Path(__file__).resolve().parents[2]
         if image_height <= 0 or (max_width is not None and max_width <= 0):
             raise ValueError("image_height and max_width must be positive")
@@ -157,6 +159,25 @@ class HTRLineDataset(Dataset):
             for row in reader:
                 self.source_row_count += 1
                 if max_width is not None or (width_stride is not None and encode_labels):
+                    if trust_manifest_dimensions:
+                        try:
+                            ow = int(row.get("width") or 0)
+                            oh = int(row.get("height") or 0)
+                            if ow > 0 and oh > 0:
+                                m_width = max(1, round(ow * (image_height / oh))) + 2 * pad_horizontal
+                                m_over_max = max_width is not None and m_width > max_width
+                                m_over_ctc = False
+                                if not m_over_max and width_stride is not None and encode_labels:
+                                    text_val = row["text"]
+                                    req_steps = len(text_val) + sum(
+                                        a == b for a, b in zip(text_val, text_val[1:])
+                                    )
+                                    m_over_ctc = req_steps > max(1, m_width // width_stride)
+                                if not (m_over_max or m_over_ctc):
+                                    self.rows.append(row)
+                                    continue
+                        except (ValueError, TypeError, ZeroDivisionError):
+                            pass
                     try:
                         # Check actual image dimensions rather than trusting
                         # possibly stale metadata. No pixel resize is needed.

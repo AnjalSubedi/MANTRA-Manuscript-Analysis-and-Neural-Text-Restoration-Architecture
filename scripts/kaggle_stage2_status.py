@@ -88,6 +88,7 @@ def _maybe_eval_local_synth_test(synth_out_dir: Path) -> None:
         "--data-root", str(PROJECT_ROOT),
         "--manifest", str(test_manifest),
         "--device", "cpu",
+        "--batch-size", "32",
         "--threads", "4",
     ])
 
@@ -95,8 +96,10 @@ def _maybe_eval_local_synth_test(synth_out_dir: Path) -> None:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pull", action="store_true", help="Download outputs for completed/errored kernels")
+    parser.add_argument("--force-pull", action="store_true", help="Re-download even if suite_summary.json is already present locally")
     parser.add_argument("--pull-all", action="store_true", help="Attempt to pull logs/outputs from every launched kernel")
     parser.add_argument("--advance", action="store_true", help="Launch ppocr_research_v1 once synth completes")
+    parser.add_argument("--eval-local-synth-test", action="store_true", help="Evaluate pulled synth best.pt on local Synth100k htr_test.csv")
     args = parser.parse_args(argv)
 
     statuses = {}
@@ -107,11 +110,13 @@ def main(argv=None) -> int:
         url = f"https://www.kaggle.com/code/{k['slug']}"
         print(f"  [{st:12s}] {k['label']}\n                 Live Logs: {url}", flush=True)
 
-        should_pull = (args.pull and ("COMPLETE" in st or "ERROR" in st)) or (args.pull_all and st != "NOT_LAUNCHED")
+        already_complete = any(k["out_dir"].rglob("suite_summary.json")) if k["out_dir"].exists() else False
+        should_pull = (
+            (args.pull and ("ERROR" in st or ("COMPLETE" in st and (args.force_pull or not already_complete))))
+            or (args.pull_all and st != "NOT_LAUNCHED")
+        )
         if should_pull:
             _pull_outputs(k["slug"], k["out_dir"])
-            if k["key"] == "synth" and "COMPLETE" in st:
-                _maybe_eval_local_synth_test(k["out_dir"])
 
     if args.advance and "COMPLETE" in statuses["synth"] and statuses["ppocr_real"] == "NOT_LAUNCHED":
         ppocr_job = next(k for k in KERNELS if k["key"] == "ppocr_real")
@@ -119,6 +124,10 @@ def main(argv=None) -> int:
             print(f"\nAdvancing Stage B: pushing {ppocr_job['slug']}...", flush=True)
             subprocess.run(["kaggle", "kernels", "push", "-p", str(ppocr_job["job_dir"])], check=True)
             statuses["ppocr_real"] = _query_status(ppocr_job["slug"])
+
+    if args.eval_local_synth_test and "COMPLETE" in statuses["synth"]:
+        synth_job = next(k for k in KERNELS if k["key"] == "synth")
+        _maybe_eval_local_synth_test(synth_job["out_dir"])
 
     roots = [k["out_dir"] for k in KERNELS if k["out_dir"].exists()]
     if roots:

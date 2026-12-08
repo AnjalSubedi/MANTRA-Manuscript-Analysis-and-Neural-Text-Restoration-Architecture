@@ -4,7 +4,7 @@ variant: small
 aux_mode: none
 use_gtc: true
 seed: 42
-epochs: 15
+epochs: 12
 learning_rate: 0.0008
 weight_decay: 0.0005
 gradient_clip: 5.0
@@ -12,6 +12,7 @@ schedule: cosine
 warmup_steps: 1000
 min_lr: 0.00001
 amp: true
+max_batch_width: 24576
 width_bucket_batches: 32
 checkpoint_every_steps: 500
 log_every_steps: 100
