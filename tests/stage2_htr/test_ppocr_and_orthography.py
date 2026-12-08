@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
+import sys
 
 import pytest
 import torch
 import yaml
 
+from stage2_htr.augment import augment_line_tensor
+from stage2_htr.dataset import HTRLineDataset
 from stage2_htr.evaluate import main as evaluate_main
 from stage2_htr.model import build_model
 from stage2_htr.orthography import (
@@ -19,7 +23,13 @@ from stage2_htr.orthography import (
     orthographic_tag,
 )
 from stage2_htr.ppocr_model import PPOCRv6CTC
-from stage2_htr.train import CHECKPOINT_VERSION, file_sha256, initialize_from_checkpoint, main as train_main
+from stage2_htr.train import (
+    CHECKPOINT_VERSION,
+    compute_step_lr,
+    file_sha256,
+    initialize_from_checkpoint,
+    main as train_main,
+)
 
 
 def test_orthography_tagging_and_generic_control():
@@ -182,3 +192,144 @@ def test_ppocrv6_ortho_train_and_evaluate_end_to_end(data_files, tmp_path):
         assert "diplomatic_mark_retention" in metrics
     finally:
         torch.set_num_threads(old_threads)
+
+
+def test_ppocrv6_gtc_forward_backward_and_vocab_expansion(tmp_path):
+    source_options = {
+        "architecture": "ppocrv6",
+        "variant": "tiny",
+        "num_classes": 4,
+        "image_height": 64,
+        "aux_mode": "none",
+        "use_gtc": True,
+    }
+    source_vocab = {0: "<BLANK>", 1: "क", 2: "ख", 3: "ग"}
+    source = build_model(source_options)
+    images = torch.rand(2, 1, 64, 160)
+    widths = torch.tensor([120, 160], dtype=torch.long)
+    log_probs, out_lens, aux_log_probs, feat, mask = source.forward_train(images, widths, return_aux=False)
+    assert aux_log_probs is None
+    assert log_probs.shape[1:] == (2, 4)
+    gtc_loss = source.compute_gtc_loss(
+        feat, mask, torch.tensor([1, 2, 3, 1], dtype=torch.long), torch.tensor([2, 2], dtype=torch.long),
+    )
+    assert torch.isfinite(gtc_loss)
+    (gtc_loss - log_probs.mean()).backward()
+    assert all(p.grad is None or torch.isfinite(p.grad).all() for p in source.parameters())
+
+    ckpt = tmp_path / "best_gtc.pt"
+    torch.save({
+        "format_version": CHECKPOINT_VERSION,
+        "model_options": source_options,
+        "id_to_char": source_vocab,
+        "model_state_dict": source.state_dict(),
+    }, ckpt)
+
+    target_options = {**source_options, "num_classes": 6, "aux_mode": "orthographic"}
+    target_vocab = {**source_vocab, 4: "•", 5: "\\"}
+    target = build_model(target_options)
+    initialize_from_checkpoint(target, ckpt, target_options, target_vocab)
+    # Character rows (0..3) and shifted BOS/EOS rows ([4:6] -> [6:8]) must be preserved
+    torch.testing.assert_close(
+        target.nrtr_head.embedding.embedding.weight[:4],
+        source.nrtr_head.embedding.embedding.weight[:4],
+        rtol=0, atol=0,
+    )
+    torch.testing.assert_close(
+        target.nrtr_head.embedding.embedding.weight[6:8],
+        source.nrtr_head.embedding.embedding.weight[4:6],
+        rtol=0, atol=0,
+    )
+    torch.testing.assert_close(
+        target.nrtr_head.tgt_word_prj.weight[6:8],
+        source.nrtr_head.tgt_word_prj.weight[4:6],
+        rtol=0, atol=0,
+    )
+
+
+def test_pad_horizontal_and_width_stride_filter(data_files):
+    image, manifest, _, charset = data_files
+    # At h=64, narrow (w=24) -> T=3 without pad (shortfall for "ककक"=3), T=(24+32)//8=7 with pad=16
+    p = manifest([
+        {"image_path": str(image("tight.png", width=24, height=64)), "text": "ककक"},
+        {"image_path": str(image("ok.png", width=80, height=64)), "text": "क"},
+        {"image_path": str(image("impossible.png", width=16, height=64)), "text": "कखकखकखकखकख"},
+    ])
+    ds_padded = HTRLineDataset(p, charset, image_height=64, pad_horizontal=16, width_stride=8)
+    assert len(ds_padded) == 2
+    assert len(ds_padded.skipped_rows) == 1
+    assert ds_padded.skipped_rows[0]["reason"] == "ctc_width_stride"
+    sample = ds_padded[0]
+    assert sample["image"].shape == (1, 64, 56)
+    assert sample["processed_width"] == 56
+
+
+def test_augmentation_shape_range_and_cosine_dashboard(data_files, tmp_path):
+    torch.manual_seed(0)
+    for inv in (True, False):
+        x = torch.rand(1, 96, 160)
+        y = augment_line_tensor(x, invert=inv, p=1.0, max_ops=8)
+        assert y.shape == x.shape
+        assert y.dtype == x.dtype
+        assert torch.isfinite(y).all()
+        assert (y >= 0.0).all() and (y <= 1.0).all()
+
+    assert compute_step_lr(0, 100, base_lr=1e-3, schedule="cosine", warmup_steps=10, min_lr=1e-5) == pytest.approx(1e-4)
+    assert compute_step_lr(9, 100, base_lr=1e-3, schedule="cosine", warmup_steps=10, min_lr=1e-5) == pytest.approx(1e-3)
+    assert compute_step_lr(99, 100, base_lr=1e-3, schedule="cosine", warmup_steps=10, min_lr=1e-5) < 1e-4
+
+    image, manifest, config, _ = data_files
+    train = manifest([
+        {"image_path": image(f"atr{i}.png", width=96, height=64).name, "text": t,
+         "width": 96, "height": 64, "document": "DOC_1"}
+        for i, t in enumerate(["कक", "ख", "क ख", "खक"])
+    ])
+    val = manifest([
+        {"image_path": image(f"ava{i}.png", width=96, height=64).name, "text": t,
+         "split": "val", "width": 96, "height": 64, "document": f"DOC_V{i}"}
+        for i, t in enumerate(["खख", "ख क"])
+    ], "val.csv")
+    test = manifest([
+        {"image_path": image("ate0.png", width=96, height=64).name, "text": "क ख",
+         "split": "test", "width": 96, "height": 64, "document": "DOC_T1"}
+    ], "test.csv")
+    data_cfg_path = config(train)
+    data_cfg = yaml.safe_load(data_cfg_path.read_text(encoding="utf-8"))
+    data_cfg["paths"].update(manifest_val=str(val), manifest_test=str(test))
+    data_cfg["dataset"].update(invert_image=True, augment=True, pad_horizontal=16, width_stride=8)
+    data_cfg_path.write_text(yaml.safe_dump(data_cfg), encoding="utf-8")
+
+    train_cfg = tmp_path / "ppocr_gtc_aug.yaml"
+    train_cfg.write_text(yaml.safe_dump({
+        "architecture": "ppocrv6", "variant": "tiny", "aux_mode": "orthographic", "aux_weight": 0.3,
+        "use_gtc": True, "schedule": "cosine", "warmup_steps": 1, "min_lr": 0.0001, "amp": False,
+        "seed": 42, "epochs": 1, "learning_rate": 0.001, "weight_decay": 0.0001,
+        "gradient_clip": 5.0, "width_bucket_batches": 2, "checkpoint_every_steps": 2, "log_every_steps": 1,
+    }), encoding="utf-8")
+
+    run_dir = tmp_path / "ppocr_ortho_seed42"
+    eval_dir = run_dir / "eval_test_unexposed"
+    old_threads = torch.get_num_threads()
+    try:
+        assert train_main([
+            "--config", str(train_cfg), "--data-config", str(data_cfg_path),
+            "--data-root", str(tmp_path), "--output-dir", str(run_dir),
+            "--device", "cpu", "--threads", "1", "--workers", "0", "--batch-size", "2",
+        ]) == 0
+        assert (run_dir / "progress.jsonl").is_file()
+        evaluate_main([
+            "--checkpoint", str(run_dir / "best.pt"), "--output-dir", str(eval_dir),
+            "--data-config", str(data_cfg_path), "--data-root", str(tmp_path),
+            "--manifest", str(test), "--device", "cpu", "--threads", "1", "--workers", "0",
+        ])
+    finally:
+        torch.set_num_threads(old_threads)
+
+    scripts_dir = str(Path(__file__).resolve().parents[2] / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    from render_stage2_dashboard import render_dashboard
+
+    html_path, md_path = render_dashboard([tmp_path], tmp_path)
+    assert "<svg" in html_path.read_text(encoding="utf-8")
+    assert "ppocr_ortho" in md_path.read_text(encoding="utf-8")

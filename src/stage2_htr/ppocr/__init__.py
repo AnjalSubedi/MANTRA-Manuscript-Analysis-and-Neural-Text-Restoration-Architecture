@@ -4,6 +4,7 @@ from .backbone import NET_CONFIG_REC, PPLCNetV4, PPOCRv6Variant
 from .heads import CTCHead
 from .necks import Im2Seq, LightSVTRNeck, ReshapeNeck, build_neck
 from .network import MODEL_VARIANTS, PPOCRv6Recognizer, WIDTH_SUBSAMPLING, build_recognizer
+from .nrtr import NRTRHead
 
 __all__ = [
     "CTCHead",
@@ -11,6 +12,7 @@ __all__ = [
     "LightSVTRNeck",
     "MODEL_VARIANTS",
     "NET_CONFIG_REC",
+    "NRTRHead",
     "PPLCNetV4",
     "PPOCRv6Recognizer",
     "PPOCRv6Variant",

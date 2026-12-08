@@ -16,6 +16,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from stage2_htr.evaluate import main as evaluate_main
 from stage2_htr.train import main as train_main
+from render_stage2_dashboard import render_dashboard
 
 
 EXPERIMENTS = {
@@ -51,6 +52,7 @@ SLICE_MANIFESTS = {
     "test": "data/verified_manuscript_lines/splits/research_v1/test.csv",
     "test_unexposed": "data/verified_manuscript_lines/splits/research_v1/test_unexposed.csv",
     "pilot_test_23": "data/verified_manuscript_lines/splits/research_v1/pilot_test_23.csv",
+    "synth_test": "data/stage2_htr/releases/label_review_v1/manifests/htr_test.csv",
 }
 
 
@@ -71,6 +73,7 @@ def run_one(
     eval_limit: int | None,
     max_steps: int | None,
     time_limit_minutes: float | None,
+    zero_shot_research_v1: bool = False,
 ) -> dict:
     spec = EXPERIMENTS[exp_name]
     run_dir = output_root / f"{exp_name}_seed{seed}"
@@ -109,9 +112,17 @@ def run_one(
         raise RuntimeError(f"Training failed for {exp_name} seed={seed} (exit={rc})")
 
     best_pt = run_dir / "best.pt"
+    eval_slices = list(spec["eval_slices"])
+    if exp_name == "ppocr_synth" and zero_shot_research_v1:
+        for sl in ("synth_test", "val", "test_unexposed", "pilot_test_23"):
+            if sl not in eval_slices and (data_root / SLICE_MANIFESTS[sl]).is_file():
+                eval_slices.append(sl)
     results = {"experiment": exp_name, "seed": seed, "run_dir": str(run_dir), "evaluations": {}}
     if best_pt.exists():
-        for sl in spec["eval_slices"]:
+        for sl in eval_slices:
+            manifest_path = data_root / SLICE_MANIFESTS[sl]
+            if not manifest_path.is_file():
+                continue
             eval_dir = run_dir / f"eval_{sl}"
             if not eval_dir.exists():
                 eval_args = [
@@ -119,7 +130,7 @@ def run_one(
                     "--output-dir", str(eval_dir),
                     "--data-config", str(PROJECT_ROOT / spec["data_config"]),
                     "--data-root", str(data_root),
-                    "--manifest", str(data_root / SLICE_MANIFESTS[sl]),
+                    "--manifest", str(manifest_path),
                     "--device", device,
                     "--threads", str(threads),
                 ]
@@ -145,7 +156,7 @@ def main(argv=None) -> int:
         "--experiments",
         nargs="+",
         choices=list(EXPERIMENTS),
-        default=["ppocr_plain", "ppocr_ortho", "ppocr_generic_aux"],
+        default=["ppocr_ortho", "ppocr_plain", "ppocr_generic_aux"],
     )
     parser.add_argument("--seeds", nargs="+", type=int, default=[42])
     parser.add_argument("--output-root", type=Path, required=True)
@@ -161,6 +172,8 @@ def main(argv=None) -> int:
     parser.add_argument("--eval-limit", type=int)
     parser.add_argument("--max-steps", type=int)
     parser.add_argument("--time-limit-minutes", type=float)
+    parser.add_argument("--zero-shot-research-v1", action="store_true",
+                        help="Evaluate ppocr_synth zero-shot on available test/research_v1 slices")
     args = parser.parse_args(argv)
 
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -184,11 +197,14 @@ def main(argv=None) -> int:
                 eval_limit=args.eval_limit,
                 max_steps=args.max_steps,
                 time_limit_minutes=args.time_limit_minutes,
+                zero_shot_research_v1=args.zero_shot_research_v1,
             )
             summary.append(res)
+            render_dashboard([args.output_root], args.output_root)
     out_summary = args.output_root / "suite_summary.json"
     out_summary.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nSaved suite summary to {out_summary}", flush=True)
+    html_path, md_path = render_dashboard([args.output_root], args.output_root)
+    print(f"\nSaved suite summary to {out_summary} and dashboard to {html_path} ({md_path})", flush=True)
     return 0
 
 

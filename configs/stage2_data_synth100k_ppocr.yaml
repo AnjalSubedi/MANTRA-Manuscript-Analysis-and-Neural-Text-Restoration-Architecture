@@ -3,6 +3,8 @@
 dataset:
   image_height: 96
   max_width: 2560          # matches Kraken PP-OCRv6 width bound (skips 17/79,243 over-wide synth lines)
+  pad_horizontal: 16       # 16px left/right border padding (matches Kraken 7.1.1 ImageInputTransforms)
+  width_stride: 8          # pre-filter lines whose target cannot fit in W // 8 CTC steps
   invert_image: true       # bright ink on dark background (matches Kraken ImageInputTransforms)
   pixel_range: [0.0, 1.0]
   augment: false

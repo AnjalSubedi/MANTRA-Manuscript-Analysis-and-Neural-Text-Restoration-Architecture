@@ -5,7 +5,7 @@ dataset:
   max_width: null          # matches phase5 synthetic CRNN-CTC pretraining
   invert_image: false
   pixel_range: [0.0, 1.0]
-  augment: false
+  augment: true            # applied to train split only in train.py
 
 paths:
   manifest_train:          data/verified_manuscript_lines/splits/research_v1/train.csv

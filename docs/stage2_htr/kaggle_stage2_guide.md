@@ -29,7 +29,9 @@ unzip -q /kaggle/input/mantra-research-v1/MANTRA_Research_v1_RealLines.zip -d /k
 
 ## 3. Run the Matched Stage 2 Paper Suite
 
-### Run A — Synthetic Pretraining: Plain PP-OCRv6 Small on `MANTRA-Synth100k`
+All PP-OCRv6 Small runs use Kraken 7.1.1's `pad_horizontal: 16`, `width_stride: 8` CTC feasibility pre-filter, `use_gtc: true` (4-layer NRTR Guided-CTC training head, discarded at inference), decoupled AdamW weight decay, linear warmup + cosine LR decay, and CUDA FP16 AMP. Historical `research_v1` runs enable shape-preserving Devanagari line augmentation strictly on the `train` split (`augment: true` in data config; `val`/eval remain clean).
+
+### Run A — Synthetic Pretraining: PP-OCRv6 Small + GTC on `MANTRA-Synth100k`
 ```bash
 python -B scripts/run_stage2_suite.py \
   --experiments ppocr_synth \
@@ -37,15 +39,15 @@ python -B scripts/run_stage2_suite.py \
   --data-root /kaggle/working/data_root \
   --output-root /kaggle/working/runs/stage2_synth \
   --device cuda --batch-size 32 --workers 2 \
-  --time-limit-minutes 540
+  --time-limit-minutes 540 --zero-shot-research-v1
 ```
 *(Re-running the exact same command automatically resumes from `last.pt` if a Kaggle session hits its time limit.)*
 
 ### Run B — Real-Line Fine-Tuning + Orthographic Auxiliary Head + Generic Control (3 Seeds)
-Once `ppocr_synth_seed42/best.pt` finishes, run all three PP-OCRv6 arms across 3 seeds (`97 -> 103` vocabulary expansion and `aux_head` initialization happen automatically via `--init-from`):
+Once `ppocr_synth_seed42/best.pt` finishes, run all three PP-OCRv6 arms across 3 seeds (`98 -> 104` vocabulary expansion, NRTR `BOS/EOS` remapping, and `aux_head` initialization happen automatically via `--init-from`):
 ```bash
 python -B scripts/run_stage2_suite.py \
-  --experiments ppocr_plain ppocr_ortho ppocr_generic_aux \
+  --experiments ppocr_ortho ppocr_plain ppocr_generic_aux \
   --seeds 42 43 44 \
   --init-from /kaggle/working/runs/stage2_synth/ppocr_synth_seed42/best.pt \
   --data-root /kaggle/working/data_root \
@@ -58,7 +60,7 @@ python -B scripts/run_stage2_suite.py \
 python -B scripts/run_stage2_suite.py \
   --experiments crnn_finetune \
   --seeds 42 43 44 \
-  --init-from /kaggle/input/mantra-phase5-crnn/best.pt \
+  --init-from /kaggle/input/mantra-research-v1/phase5_crnn_best.pt \
   --data-root /kaggle/working/data_root \
   --output-root /kaggle/working/runs/stage2_research_v1 \
   --device cuda --batch-size 16 --workers 2
@@ -70,4 +72,13 @@ Every finished run automatically evaluates `best.pt` on:
 - `test` (309 lines, 20 manuscripts)
 - `pilot_test_23` (23 lines — direct continuity with the earlier 12-model pilot)
 
-and logs raw CER, normalized sensitivity CER, manuscript-macro CER, exact-line rate, and diplomatic mark retention (*mātrās*, *virāma*, *anusvāra/candrabindu*, *daṇḍa*, digits) into `eval_<slice>/metrics.json` and `suite_summary.json`.
+and writes step/epoch telemetry (`progress.jsonl`, `metrics.json`), diplomatic mark retention (`eval_<slice>/metrics.json`), `suite_summary.json`, `SUMMARY.md`, and an interactive offline HTML dashboard (`dashboard.html`).
+
+## 4. Live Progress Monitoring & Output Sync From Local CLI
+
+- **Live Kaggle Logs:** Open `https://www.kaggle.com/code/anjal12/<kernel-slug>` and click **Active Events -> Logs** to view live step %, loss breakdown (`ctc`, `gtc`, `aux`), LR, VRAM, ETA, and per-epoch Devanagari validation previews.
+- **Local CLI Monitor & Dashboard Sync:**
+  ```powershell
+  python scripts/kaggle_stage2_status.py --pull --advance
+  ```
+  Downloads completed kernel outputs into `outputs/stage2_htr/` and renders [outputs/stage2_htr/dashboard.html](../../outputs/stage2_htr/dashboard.html) and [outputs/stage2_htr/SUMMARY.md](../../outputs/stage2_htr/SUMMARY.md).

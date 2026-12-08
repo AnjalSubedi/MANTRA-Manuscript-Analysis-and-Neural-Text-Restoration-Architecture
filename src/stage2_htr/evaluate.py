@@ -94,7 +94,9 @@ def evaluate(args):
     if checkpoint.get("format_version") != CHECKPOINT_VERSION or "id_to_char" not in checkpoint:
         raise ValueError("Expected a best.pt checkpoint from the CRNN–CTC trainer")
     options = dataset_options(config)
-    if options != checkpoint["data_options"]:
+    def _eval_compatible(d):
+        return {k: v for k, v in d.items() if k not in ("augment", "width_stride")}
+    if _eval_compatible(options) != _eval_compatible(checkpoint["data_options"]):
         raise ValueError("Input preprocessing differs from the checkpoint")
 
     synthetic_test = args.manifest is None
@@ -103,8 +105,9 @@ def evaluate(args):
     for name in checked_files:
         if file_sha256(paths[name]) != checkpoint["data_sha256"].get(name):
             raise ValueError(f"{name} differs from the data recorded in the checkpoint")
+    eval_options = {**options, "augment": False, "width_stride": None}
     dataset = HTRLineDataset(manifest, paths["charset_json"], project_root=args.data_root,
-                             encode_labels=False, **options)
+                             encode_labels=False, **eval_options)
     if dataset.id_to_char != checkpoint["id_to_char"] or dataset.num_classes != checkpoint["model_options"]["num_classes"]:
         raise ValueError("Dataset vocabulary differs from the checkpoint")
     manifest_lines = len(dataset)
@@ -115,7 +118,8 @@ def evaluate(args):
 
     batch_size = args.batch_size or config["dataloader"]["batch_size"]
     line_count = min(args.limit or manifest_lines, manifest_lines)
-    widths = [resized_width_hint(row, dataset.image_height) for row in dataset.rows[:line_count]]
+    widths = [resized_width_hint(row, dataset.image_height, dataset.pad_horizontal)
+              for row in dataset.rows[:line_count]]
     evaluation_set = Subset(dataset, range(line_count)) if line_count < manifest_lines else dataset
     batches = bucket_batches(widths, batch_size, batch_size * 32)
     device_name = args.device

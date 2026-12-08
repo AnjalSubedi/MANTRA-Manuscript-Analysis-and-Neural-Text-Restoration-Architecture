@@ -14,6 +14,7 @@ from PIL import Image
 import torch
 from torch.utils.data import Dataset
 
+from stage2_htr.augment import augment_line_tensor
 from stage2_htr.transforms import preprocess_image
 
 logger = logging.getLogger(__name__)
@@ -117,6 +118,8 @@ class HTRLineDataset(Dataset):
         invert_image: bool = False,
         project_root: str | None = None,
         encode_labels: bool = True,
+        pad_horizontal: int = 0,
+        width_stride: int | None = None,
     ):
         super().__init__()
         self.image_height = image_height
@@ -125,11 +128,15 @@ class HTRLineDataset(Dataset):
         self.return_metadata = return_metadata
         self.invert_image = invert_image
         self.encode_labels = encode_labels
+        self.pad_horizontal = pad_horizontal
+        self.width_stride = width_stride
         self.project_root = Path(project_root) if project_root else Path(__file__).resolve().parents[2]
         if image_height <= 0 or (max_width is not None and max_width <= 0):
             raise ValueError("image_height and max_width must be positive")
-        if augment:
-            raise ValueError("Augmentation is not implemented in Stage 2.3")
+        if pad_horizontal < 0:
+            raise ValueError("pad_horizontal must be nonnegative")
+        if width_stride is not None and width_stride <= 0:
+            raise ValueError("width_stride must be positive")
 
         # Load charset -------------------------------------------------
         with open(charset_json, "r", encoding="utf-8") as f:
@@ -149,20 +156,36 @@ class HTRLineDataset(Dataset):
             reader = csv.DictReader(f)
             for row in reader:
                 self.source_row_count += 1
-                if max_width is not None:
+                if max_width is not None or (width_stride is not None and encode_labels):
                     try:
                         # Check actual image dimensions rather than trusting
                         # possibly stale metadata. No pixel resize is needed.
                         with Image.open(self.resolve_image_path(row["image_path"])) as img:
-                            width = max(1, round(img.width * (image_height / img.height)))
-                            if width > max_width:
+                            width = max(1, round(img.width * (image_height / img.height))) + 2 * pad_horizontal
+                            exceeds_max = max_width is not None and width > max_width
+                            exceeds_ctc = False
+                            if not exceeds_max and width_stride is not None and encode_labels:
+                                text_val = row["text"]
+                                req_steps = len(text_val) + sum(
+                                    a == b for a, b in zip(text_val, text_val[1:])
+                                )
+                                exceeds_ctc = req_steps > max(1, width // width_stride)
+                            if exceeds_max or exceeds_ctc:
                                 # A readable header must not hide a damaged
                                 # over-wide file from the inspection report.
                                 img.load()
-                        if width > max_width:
+                        if exceeds_max:
                             self.skipped_rows.append({
                                 "image_path": row["image_path"],
                                 "processed_width": width,
+                                "reason": "max_width",
+                            })
+                            continue
+                        if exceeds_ctc:
+                            self.skipped_rows.append({
+                                "image_path": row["image_path"],
+                                "processed_width": width,
+                                "reason": "ctc_width_stride",
                             })
                             continue
                     except (OSError, ValueError):
@@ -205,12 +228,15 @@ class HTRLineDataset(Dataset):
             target_height=self.image_height,
             max_width=self.max_width,
             invert=self.invert_image,
+            pad_horizontal=self.pad_horizontal,
         )
 
         if tensor is None:
             raise RuntimeError(
                 f"Image dimensions changed after width filtering: {image_path}"
             )
+        if self.augment:
+            tensor = augment_line_tensor(tensor, invert=self.invert_image)
 
         # Label encoding ------------------------------------------------
         label_ids = encode_text(text, self.char_to_id) if self.encode_labels else []

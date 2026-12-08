@@ -95,6 +95,7 @@ def build_model(model_options: dict) -> nn.Module:
             image_height=model_options["image_height"],
             variant=model_options.get("variant", "small"),
             aux_mode=model_options.get("aux_mode", "none"),
+            use_gtc=bool(model_options.get("use_gtc", False)),
         )
     raise ValueError(f"Unsupported architecture in model_options: {arch!r}")
 

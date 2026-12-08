@@ -1,10 +1,14 @@
 # Stage 2 matched baseline: CRNN-CTC fine-tuned on research_v1 (init from phase5 best.pt).
 seed: 42
-epochs: 40
+epochs: 60
 hidden_size: 128
 learning_rate: 0.0003
 weight_decay: 0.0001
 gradient_clip: 5.0
+schedule: cosine
+warmup_steps: 180
+min_lr: 0.00001
+amp: false
 width_bucket_batches: 16
 checkpoint_every_steps: 200
 log_every_steps: 25

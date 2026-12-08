@@ -26,8 +26,14 @@ def load_data_config(path=DEFAULT_CONFIG, *, project_root=PROJECT_ROOT):
             raise ValueError(f"dataloader.{name} must be >= {minimum}")
     if type(dataset["invert_image"]) is not bool:
         raise ValueError("dataset.invert_image must be true or false")
-    if dataset.get("augment", False):
-        raise ValueError("Augmentation is not implemented in Stage 2.3")
+    if type(dataset.get("augment", False)) is not bool:
+        raise ValueError("dataset.augment must be true or false")
+    pad_horizontal = dataset.get("pad_horizontal", 0)
+    if type(pad_horizontal) is not int or pad_horizontal < 0:
+        raise ValueError("dataset.pad_horizontal must be a nonnegative integer")
+    width_stride = dataset.get("width_stride", None)
+    if width_stride is not None and (type(width_stride) is not int or width_stride <= 0):
+        raise ValueError("dataset.width_stride must be null or a positive integer")
     if dataset.get("pixel_range", [0.0, 1.0]) != [0.0, 1.0]:
         raise ValueError("Only pixel_range [0.0, 1.0] is supported")
     config["paths"] = {
@@ -38,8 +44,13 @@ def load_data_config(path=DEFAULT_CONFIG, *, project_root=PROJECT_ROOT):
 
 def dataset_options(config):
     settings = config["dataset"]
-    return {key: settings[key] for key in
+    opts = {key: settings[key] for key in
             ("image_height", "max_width", "augment", "invert_image")}
+    if settings.get("pad_horizontal", 0):
+        opts["pad_horizontal"] = settings["pad_horizontal"]
+    if settings.get("width_stride") is not None:
+        opts["width_stride"] = settings["width_stride"]
+    return opts
 
 
 def make_dataloader(dataset, config, **overrides):
