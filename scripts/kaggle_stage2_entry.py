@@ -113,6 +113,16 @@ def seed_synth_resume_checkpoints(input_root: Path, output_root: Path, seeds: li
             ),
             None,
         )
+        if src_dir is None and len(seeds) == 1:
+            resume_ckpt = next(
+                (
+                    p for p in sorted(input_root.rglob("last.pt"))
+                    if "ppocr" in p.as_posix().lower() and "resume" in p.as_posix().lower()
+                ),
+                None,
+            )
+            if resume_ckpt is not None:
+                src_dir = resume_ckpt.parent
         if src_dir is None:
             continue
         run_dir.mkdir(parents=True, exist_ok=True)
