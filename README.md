@@ -19,24 +19,31 @@ MANTRA is a research framework for **diplomatic handwritten text recognition (HT
 2. **Synthetic Pretraining & Curated Historical Data ([`data/README.md`](data/README.md))**
    - **MANTRA-Synth100k (`label_review_v1`):** 100,000 shaped Devanagari line images (79,243 train / 12,649 val / 8,108 test) with strict disjoint font holdouts across splits and full pixel/loader QA.
    - **Verified Old Nepali Manuscript Corpus (`approval_v2`):** **2,005 distinct physical line–transcription pairs across 108 manuscripts** (surpassing the 2,000-pair working milestone).
-3. **Line Recognition & Image-Checked LLM Span Verification ([`src/stage2_htr/`](src/stage2_htr/), [`experiments/`](experiments/))**
-   - **In-house baseline:** Variable-width CRNN–CTC trained on `MANTRA-Synth100k` and fine-tuned on historical manuscripts.
-   - **12-model historical recognizer benchmark:** Controlled evaluation of TrOCR, PP-OCRv6, CRNN–CTC, HTR-VT, Tesseract, and VLMs on identical Old Nepali and Sanskrit line crops with documented source-overlap auditing.
-   - **Next recognizer & restoration study:** End-to-end **PP-OCRv6 Small** (with Devanagari orthographic auxiliary supervision) paired with an ink-conditioned LLM span verifier.
+3. **Stage 2 Recognizer & Decoding Pipeline ([`src/stage2_htr/`](src/stage2_htr/), [`scripts/`](scripts/))**
+   - **Matched baseline:** 3-seed variable-width **CRNN–CTC** (`1.18M` params) pretrained on `MANTRA-Synth100k` and fine-tuned on `research_v1`.
+   - **Main Stage 2 recognizer:** Pure-PyTorch **PP-OCRv6 Small + Devanagari Orthographic Auxiliary Head + NRTR Guided-CTC** (`3.03M` inference params), pretrained on `MANTRA-Synth100k` (`1.26%` Val CER) and fine-tuned across 3 seeds (`42, 43, 44`) on `research_v1` with matched ablations (`ppocr_plain`, `ppocr_generic_aux`).
+   - **Post-recognition decoding & scan recovery:** Automatic 1-bit halftone descreening (`AN102_VELVO_1926`: `83.36% -> 31.92%` CER) paired with CTC prefix beam search and a strictly train-only interpolated 5-gram Devanagari character LM.
+   - **Next milestone (Stage 3):** Ink-conditioned LLM span proposer + visual verifier ([`docs/research/methodology_revision.md`](docs/research/methodology_revision.md)).
 
 ---
 
 ## Key Results
 
-### In-House CRNN–CTC Baseline
+### Stage 2 HTR Benchmark (`research_v1`, 3-Seed Mean ± Std Across `42, 43, 44`)
 
-| Checkpoint | Evaluation Set | Lines | CER | Exact Lines |
-| --- | --- | ---: | ---: | ---: |
-| Synthetic baseline (epoch 10) | Held-out `MANTRA-Synth100k` test | 8,108 | **0.79%** | 5,773 |
-| Synthetic baseline (epoch 10) | Held-out Old Nepali manuscript pilot | 23 | 76.51% | 0 |
-| Manuscript fine-tuned (78 real lines) | Same Old Nepali manuscript pilot | 23 | **68.73%** | 0 |
+Evaluated on locked manuscript-grouped `research_v1` splits (`1,447` train / `249` val / `309` test, `294` unexposed held-out lines across `19` unseen manuscripts, and `23`-line pilot slice):
 
-Details: [CRNN–CTC results](docs/stage2_htr/crnn_ctc_results.md) · [Machine-readable metrics](results/crnn_ctc/metrics.json) · [Pilot reproduction](experiments/manuscript_pilot/README.md)
+| Arm & Decoding | `val` CER | `test_unexposed` CER | `test_unexposed` Macro CER | `AN102_VELVO_1926` CER | `pilot_test_23` CER |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `crnn_finetune` (Greedy Raw Baseline) | `34.95% ± 0.27%` | `44.88% ± 0.06%` | `48.58% ± 0.09%` | — | `32.75% ± 0.49%` |
+| `ppocr_plain` (Greedy Raw) | `23.59% ± 0.01%` | `32.40% ± 0.16%` | `35.14% ± 0.19%` | `82.91%` | `20.79% ± 0.54%` |
+| `ppocr_generic_aux` (Greedy Raw) | `23.32% ± 0.04%` | `32.53% ± 0.18%` | `35.27% ± 0.29%` | — | `21.29% ± 1.13%` |
+| `ppocr_ortho` (Main Model, Greedy Raw) | `23.26% ± 0.06%` | `32.76% ± 0.37%` | `35.46% ± 0.39%` | `83.36%` | `20.65% ± 0.44%` |
+| `ppocr_plain` + `beam_lm_descreen` | `21.25% ± 0.14%` | `25.50% ± 0.21%` | `29.61% ± 0.39%` | `31.77%` | `19.84% ± 0.57%` |
+| `ppocr_ortho` + `beam_lm_descreen` | `20.85% ± 0.17%` | `25.46% ± 0.21%` | `29.48% ± 0.33%` | `31.92%` | `18.67% ± 0.27%` |
+| **`ppocr_ortho` (3-seed ensemble) + `beam_lm_descreen`** | **`20.46%`** | **`25.17%`** | **`29.14%`** | **`31.80%`** | **`18.65%`** |
+
+Stage A synthetic pretraining (`ppocr_synth_seed42`, 12 epochs) reached **`1.26%` Val CER** (`55.62%` exact lines on `12,649` Synth100k validation lines) vs. CRNN–CTC's `2.02%`. Details, diplomatic mark retention, and checkpoint hashes: [Project Handoff](docs/MANTRA_HANDOFF.md) · [Kaggle Stage 2 Guide](docs/stage2_htr/kaggle_stage2_guide.md) · [Early CRNN pilot metrics](results/crnn_ctc/metrics.json) · [Pilot reproduction](experiments/manuscript_pilot/README.md)
 
 ### 12-Model Historical Devanagari Benchmark (Selected Highlights)
 
@@ -97,17 +104,17 @@ python -m src.manuscripts.segment_collection \
 python -m src.manuscripts.export_verified_dataset
 ```
 
-### 3. Inspect, Train, and Evaluate Stage 2 HTR
+### 3. Train and Evaluate Stage 2 HTR
 
-Uses the active `label_review_v1` release configured in [`configs/stage2_data_synth100k.yaml`](configs/stage2_data_synth100k.yaml):
+Uses the locked `research_v1` and `label_review_v1` configs in [`configs/`](configs/):
 
 ```bash
-python src/stage2_htr/inspect_dataset.py --num-samples 32
-python src/stage2_htr/train.py --device auto --output-dir outputs/crnn_ctc/baseline
-python src/stage2_htr/evaluate.py --checkpoint outputs/crnn_ctc/baseline/best.pt --output-dir outputs/crnn_ctc/test
+python -B scripts/run_stage2_suite.py --experiments crnn_finetune --seeds 42 43 44
+python -B scripts/run_stage2_suite.py --experiments ppocr_ortho ppocr_plain ppocr_generic_aux --seeds 42 43 44 --init-from outputs/stage2_htr/pulled_synth/ppocr_synth/ppocr_synth_seed42/best.pt
+python -B src/stage2_htr/evaluate.py --checkpoint outputs/stage2_htr/pulled_ppocr_real/ppocr_research_v1/ppocr_ortho_seed42/best.pt --output-dir outputs/stage2_htr/eval_out --descreen-halftone --decoder beam --beam-width 16 --lm-path outputs/stage2_htr/lm/devanagari_char5_train_only.pkl --lm-alpha 0.5 --lm-beta 0.2 --lm-real-weight 0.75
 ```
 
-See the [training guide](docs/stage2_htr/crnn_ctc_training.md) for checkpoint resumption, Kaggle GPU packaging, and manuscript fine-tuning.
+See [Kaggle Stage 2 Guide](docs/stage2_htr/kaggle_stage2_guide.md) and [Project Handoff](docs/MANTRA_HANDOFF.md) for Kaggle packaging, offline dashboards, and checkpoint checksums.
 
 ---
 
@@ -126,7 +133,8 @@ MANTRA/
 │   ├── manuscripts/                # Archival layout analysis, line segmentation, approval, and export tools
 │   ├── stage1_dataset/             # Synthetic Devanagari corpus cleaning, rendering, and QA pipeline
 │   └── stage2_htr/                 # CRNN–CTC architecture, CTC decoding, data loader, training, and evaluation
-└── tests/                          # Automated CPU test suite (120 tests across segmentation, Stage 1, Stage 2)
+├── scripts/                        # Stage 2 suite runner, Kaggle entry/monitor, dashboard & LM decoding eval
+└── tests/                          # Automated CPU test suite (140 tests across segmentation, Stage 1, Stage 2)
 ```
 
 ---

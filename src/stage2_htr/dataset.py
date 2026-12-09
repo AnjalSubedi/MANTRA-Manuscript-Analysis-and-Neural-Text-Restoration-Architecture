@@ -121,6 +121,7 @@ class HTRLineDataset(Dataset):
         pad_horizontal: int = 0,
         width_stride: int | None = None,
         trust_manifest_dimensions: bool = False,
+        descreen_halftone: bool = False,
     ):
         super().__init__()
         self.image_height = image_height
@@ -132,6 +133,7 @@ class HTRLineDataset(Dataset):
         self.pad_horizontal = pad_horizontal
         self.width_stride = width_stride
         self.trust_manifest_dimensions = trust_manifest_dimensions
+        self.descreen_halftone = descreen_halftone
         self.project_root = Path(project_root) if project_root else Path(__file__).resolve().parents[2]
         if image_height <= 0 or (max_width is not None and max_width <= 0):
             raise ValueError("image_height and max_width must be positive")
@@ -250,6 +252,7 @@ class HTRLineDataset(Dataset):
             max_width=self.max_width,
             invert=self.invert_image,
             pad_horizontal=self.pad_horizontal,
+            descreen_halftone=self.descreen_halftone,
         )
 
         if tensor is None:
