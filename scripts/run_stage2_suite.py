@@ -43,6 +43,16 @@ EXPERIMENTS = {
         "data_config": "configs/stage2_data_research_v1_ppocr.yaml",
         "eval_slices": ("val", "test_unexposed", "test", "pilot_test_23"),
     },
+    "ppocr_sanskrit_ortho": {
+        "train_config": "configs/stage2_ppocrv6_small_ortho_v2.yaml",
+        "data_config": "configs/stage2_data_research_v1_ppocr_v2.yaml",
+        "eval_slices": ("val", "test_unexposed", "test", "pilot_test_23"),
+    },
+    "ppocr_ortho_v2": {
+        "train_config": "configs/stage2_ppocrv6_small_ortho_v2.yaml",
+        "data_config": "configs/stage2_data_research_v1_ppocr_v2.yaml",
+        "eval_slices": ("val", "test_unexposed", "test", "pilot_test_23"),
+    },
     "crnn_finetune": {
         "train_config": "configs/stage2_crnn_ctc_research_v1.yaml",
         "data_config": "configs/stage2_data_research_v1_crnn.yaml",
@@ -205,7 +215,19 @@ def main(argv=None) -> int:
             summary.append(res)
             render_dashboard([args.output_root], args.output_root)
     out_summary = args.output_root / "suite_summary.json"
-    out_summary.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    merged_by_key = {}
+    if out_summary.is_file():
+        existing = json.loads(out_summary.read_text(encoding="utf-8"))
+        if isinstance(existing, list):
+            for entry in existing:
+                if isinstance(entry, dict) and "experiment" in entry and "seed" in entry:
+                    merged_by_key[(entry["experiment"], int(entry["seed"]))] = entry
+    for entry in summary:
+        merged_by_key[(entry["experiment"], int(entry["seed"]))] = entry
+    out_summary.write_text(
+        json.dumps(list(merged_by_key.values()), indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     html_path, md_path = render_dashboard([args.output_root], args.output_root)
     print(f"\nSaved suite summary to {out_summary} and dashboard to {html_path} ({md_path})", flush=True)
     return 0

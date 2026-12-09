@@ -1,0 +1,21 @@
+# Stage 2.4 regularized fine-tuning / cross-language transfer: PP-OCRv6 Small + GTC + ortho aux + Weight EMA + diff LR.
+architecture: ppocrv6
+variant: small
+aux_mode: orthographic
+aux_weight: 0.3
+use_gtc: true
+seed: 42
+epochs: 75
+learning_rate: 0.00025
+backbone_lr_scale: 0.4
+weight_decay: 0.0005
+ema_decay: 0.998
+gradient_clip: 5.0
+schedule: cosine
+warmup_steps: 200
+min_lr: 0.000005
+amp: true
+max_batch_width: 24576
+width_bucket_batches: 16
+checkpoint_every_steps: 200
+log_every_steps: 25

@@ -12,11 +12,13 @@ import statistics
 from typing import Any
 
 PALETTE = {
-    "ppocr_ortho": "#22c55e",       # emerald (MANTRA main model)
-    "ppocr_plain": "#38bdf8",       # sky blue
-    "ppocr_generic_aux": "#f59e0b", # amber
-    "crnn_finetune": "#f43f5e",     # rose
-    "ppocr_synth": "#a78bfa",       # violet
+    "ppocr_ortho": "#22c55e",          # emerald (MANTRA main model)
+    "ppocr_ortho_v2": "#10b981",       # teal-emerald (Stage 2.4 regularized)
+    "ppocr_sanskrit_ortho": "#06b6d4", # cyan (Stage 2.4 MIDF Sanskrit transfer)
+    "ppocr_plain": "#38bdf8",          # sky blue
+    "ppocr_generic_aux": "#f59e0b",    # amber
+    "crnn_finetune": "#f43f5e",        # rose
+    "ppocr_synth": "#a78bfa",          # violet
 }
 FALLBACK_COLORS = ("#38bdf8", "#22c55e", "#f59e0b", "#f43f5e", "#a78bfa", "#14b8a6")
 MARK_ORDER = ("matra_all", "matra_upper", "matra_lower", "matra_side", "virama", "nasal_mod", "danda", "digit")

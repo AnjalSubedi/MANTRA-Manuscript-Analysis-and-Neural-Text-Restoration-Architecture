@@ -14,6 +14,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import time
 from zipfile import ZipFile
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +97,18 @@ def locate_checkpoint(input_root: Path, mode: str) -> Path:
         if fallback is not None and "crnn" not in fallback.as_posix():
             return fallback
         raise FileNotFoundError("Could not locate ppocr_synth best.pt under /kaggle/input")
+    if mode == "ppocr_v2_synth":
+        for name in ("ppocr_synth_best.pt", "best.pt"):
+            for candidate in sorted(input_root.rglob(name)):
+                if "crnn" not in candidate.as_posix().lower():
+                    return candidate
+        raise FileNotFoundError("Could not locate ppocr_synth_best.pt under /kaggle/input")
+    if mode == "midf_sanskrit":
+        for name in ("midf_sanskrit_ppocrv6.safetensors", "*.safetensors"):
+            match = next(sorted(input_root.rglob(name)).__iter__(), None)
+            if match is not None and match.is_file():
+                return match
+        raise FileNotFoundError("Could not locate MIDF Sanskrit .safetensors under /kaggle/input")
     raise ValueError(f"Unsupported checkpoint lookup mode: {mode!r}")
 
 
@@ -138,7 +151,7 @@ def seed_synth_resume_checkpoints(input_root: Path, output_root: Path, seeds: li
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("synth", "crnn", "ppocr_real"), required=True)
+    parser.add_argument("--mode", choices=("synth", "crnn", "ppocr_real", "ppocr_v2"), required=True)
     parser.add_argument("--input-root", type=Path, default=Path("/kaggle/input"))
     parser.add_argument("--work-root", type=Path, default=Path("/kaggle/working"))
     parser.add_argument("--temp-root", type=Path, default=Path("/kaggle/temp"))
@@ -149,17 +162,18 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     data_root = assemble_data_root(
-        args.input_root,
-        args.temp_root,
+        input_root=args.input_root,
+        temp_root=args.temp_root,
         need_synth=(args.mode == "synth"),
-        need_real=(args.mode in ("crnn", "ppocr_real")),
+        need_real=(args.mode in ("crnn", "ppocr_real", "ppocr_v2")),
     )
 
+    cmds: list[list[str]] = []
     if args.mode == "synth":
         seeds = args.seeds or [42]
         output_root = args.work_root / "ppocr_synth"
         seed_synth_resume_checkpoints(args.input_root, output_root, seeds)
-        cmd = [
+        cmds.append([
             sys.executable, "-B", str(PROJECT_ROOT / "scripts/run_stage2_suite.py"),
             "--experiments", "ppocr_synth",
             "--seeds", *(str(s) for s in seeds),
@@ -170,12 +184,12 @@ def main(argv=None) -> int:
             "--workers", str(args.workers),
             "--time-limit-minutes", str(args.time_limit_minutes),
             "--zero-shot-research-v1",
-        ]
+        ])
     elif args.mode == "crnn":
         init_from = locate_checkpoint(args.input_root, "crnn")
         print(f"Using CRNN init checkpoint: {init_from}", flush=True)
         output_root = args.work_root / "crnn_research_v1"
-        cmd = [
+        cmds.append([
             sys.executable, "-B", str(PROJECT_ROOT / "scripts/run_stage2_suite.py"),
             "--experiments", "crnn_finetune",
             "--seeds", *(str(s) for s in (args.seeds or [42, 43, 44])),
@@ -186,12 +200,34 @@ def main(argv=None) -> int:
             "--batch-size", str(args.batch_size or 16),
             "--workers", str(args.workers),
             "--time-limit-minutes", str(args.time_limit_minutes),
-        ]
+        ])
+    elif args.mode == "ppocr_v2":
+        init_midf = locate_checkpoint(args.input_root, "midf_sanskrit")
+        init_synth = locate_checkpoint(args.input_root, "ppocr_v2_synth")
+        print(f"Using MIDF Sanskrit init checkpoint: {init_midf}", flush=True)
+        print(f"Using PP-OCRv6 Synth init checkpoint: {init_synth}", flush=True)
+        output_root = args.work_root / "ppocr_transfer_v2"
+        seeds = [str(s) for s in (args.seeds or [42, 43, 44])]
+        for exp_name, init_ckpt in (
+            ("ppocr_sanskrit_ortho", init_midf),
+            ("ppocr_ortho_v2", init_synth),
+        ):
+            cmds.append([
+                sys.executable, "-B", str(PROJECT_ROOT / "scripts/run_stage2_suite.py"),
+                "--experiments", exp_name,
+                "--seeds", *seeds,
+                "--init-from", str(init_ckpt),
+                "--data-root", str(data_root),
+                "--output-root", str(output_root),
+                "--device", "cuda",
+                "--batch-size", str(args.batch_size or 16),
+                "--workers", str(args.workers),
+            ])
     else:
         init_from = locate_checkpoint(args.input_root, "ppocr_real")
         print(f"Using PP-OCRv6 Synth init checkpoint: {init_from}", flush=True)
         output_root = args.work_root / "ppocr_research_v1"
-        cmd = [
+        cmds.append([
             sys.executable, "-B", str(PROJECT_ROOT / "scripts/run_stage2_suite.py"),
             "--experiments", "ppocr_ortho", "ppocr_plain", "ppocr_generic_aux",
             "--seeds", *(str(s) for s in (args.seeds or [42, 43, 44])),
@@ -202,15 +238,21 @@ def main(argv=None) -> int:
             "--batch-size", str(args.batch_size or 16),
             "--workers", str(args.workers),
             "--time-limit-minutes", str(args.time_limit_minutes),
-        ]
+        ])
 
     env = {
         **os.environ,
         "PYTHONUNBUFFERED": "1",
         "LRU_CACHE_CAPACITY": "64",
     }
-    print("Executing:", " ".join(cmd), flush=True)
-    subprocess.run(cmd, cwd=PROJECT_ROOT, env=env, check=True)
+    started = time.monotonic()
+    for cmd in cmds:
+        full_cmd = list(cmd)
+        if "--time-limit-minutes" not in full_cmd:
+            remaining_min = max(5.0, args.time_limit_minutes - (time.monotonic() - started) / 60.0)
+            full_cmd.extend(["--time-limit-minutes", f"{remaining_min:.1f}"])
+        print("Executing:", " ".join(full_cmd), flush=True)
+        subprocess.run(full_cmd, cwd=PROJECT_ROOT, env=env, check=True)
 
     for fname in ("dashboard.html", "SUMMARY.md"):
         src = output_root / fname

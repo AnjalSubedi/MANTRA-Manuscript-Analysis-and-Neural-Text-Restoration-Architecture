@@ -5,6 +5,8 @@ from pathlib import Path
 import yaml
 from torch.utils.data import DataLoader, Subset
 
+from stage2_htr.augment import VALID_AUG_PROFILES
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "configs/stage2_data_synth100k.yaml"
 
@@ -30,6 +32,11 @@ def load_data_config(path=DEFAULT_CONFIG, *, project_root=PROJECT_ROOT):
         raise ValueError("dataset.augment must be true or false")
     if type(dataset.get("trust_manifest_dimensions", False)) is not bool:
         raise ValueError("dataset.trust_manifest_dimensions must be true or false")
+    if type(dataset.get("descreen_halftone", False)) is not bool:
+        raise ValueError("dataset.descreen_halftone must be true or false")
+    aug_profile = dataset.get("aug_profile", "default")
+    if aug_profile not in VALID_AUG_PROFILES:
+        raise ValueError(f"dataset.aug_profile must be one of {VALID_AUG_PROFILES}")
     pad_horizontal = dataset.get("pad_horizontal", 0)
     if type(pad_horizontal) is not int or pad_horizontal < 0:
         raise ValueError("dataset.pad_horizontal must be a nonnegative integer")
@@ -54,6 +61,11 @@ def dataset_options(config):
         opts["width_stride"] = settings["width_stride"]
     if settings.get("trust_manifest_dimensions", False):
         opts["trust_manifest_dimensions"] = True
+    if settings.get("descreen_halftone", False):
+        opts["descreen_halftone"] = True
+    aug_profile = settings.get("aug_profile", "default")
+    if aug_profile != "default":
+        opts["aug_profile"] = aug_profile
     return opts
 
 

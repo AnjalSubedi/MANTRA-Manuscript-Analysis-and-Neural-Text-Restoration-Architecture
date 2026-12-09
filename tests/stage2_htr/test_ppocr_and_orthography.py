@@ -396,3 +396,179 @@ def test_collate_pad_to_multiple_64_and_ppocr_lengths() -> None:
     log_probs, lengths, _ = model(batch["images"], batch["processed_widths"], return_aux=True)
     assert log_probs.shape == (192 // 8, 2, 16)
     assert lengths.tolist() == [97 // 8, 130 // 8]
+
+
+def test_scribe_v2_augmentation_profile(data_files, tmp_path):
+    from stage2_htr.config import dataset_options, load_data_config
+
+    torch.manual_seed(7)
+    for inv in (True, False):
+        x = torch.rand(1, 96, 160)
+        y = augment_line_tensor(x, invert=inv, p=1.0, max_ops=10, profile="scribe_v2")
+        assert y.shape == x.shape
+        assert y.dtype == x.dtype
+        assert torch.isfinite(y).all()
+        assert (y >= 0.0).all() and (y <= 1.0).all()
+
+    with pytest.raises(ValueError, match="Unknown augmentation profile"):
+        augment_line_tensor(torch.rand(1, 32, 64), profile="unknown_profile")
+
+    image, manifest, config, _ = data_files
+    m = manifest([{"image_path": image("sv2.png", width=80, height=96).name, "text": "क"}])
+    cfg_path = config(m)
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    cfg["dataset"].update(descreen_halftone=True, aug_profile="scribe_v2")
+    cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+
+    loaded = load_data_config(cfg_path, project_root=tmp_path)
+    opts = dataset_options(loaded)
+    assert opts["descreen_halftone"] is True
+    assert opts["aug_profile"] == "scribe_v2"
+
+    cfg["dataset"]["aug_profile"] = "invalid_profile"
+    cfg_path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="dataset.aug_profile"):
+        load_data_config(cfg_path, project_root=tmp_path)
+
+
+def test_initialize_from_kraken_safetensors(tmp_path):
+    from safetensors.torch import save_file
+
+    src_options = {
+        "architecture": "ppocrv6",
+        "variant": "small",
+        "num_classes": 5,
+        "image_height": 96,
+        "aux_mode": "none",
+        "use_gtc": False,
+    }
+    source = build_model(src_options)
+    with torch.no_grad():
+        source.recognizer.head.fc.bias.copy_(torch.tensor([1.75, -0.2, 0.1, -0.05, 0.3]))
+    ident = "midf-test-uuid"
+    tensors = {
+        f"{ident}.nn.{k.removeprefix('recognizer.')}": v.detach().cpu().contiguous()
+        for k, v in source.state_dict().items()
+        if k.startswith("recognizer.")
+    }
+    kraken_meta = json.dumps({
+        ident: {
+            "variant": "small",
+            "height": 96,
+            "num_classes": 5,
+            "codec": {"क": [1], "ख": [2], "अ": [3]},
+        }
+    })
+    sf_path = tmp_path / "synthetic_midf.safetensors"
+    save_file(tensors, str(sf_path), metadata={"kraken_meta": kraken_meta})
+
+    tgt_options = {
+        "architecture": "ppocrv6",
+        "variant": "small",
+        "num_classes": 7,
+        "image_height": 96,
+        "aux_mode": "orthographic",
+        "use_gtc": True,
+    }
+    target = build_model(tgt_options)
+    tgt_vocab = {0: "<BLANK>", 1: "ग", 2: "ख", 3: "घ", 4: "क", 5: "•", 6: "\\"}
+    sha = initialize_from_checkpoint(target, sf_path, tgt_options, tgt_vocab)
+    assert len(sha) == 64
+
+    # Blank + remapped rows (क: 1->4, ख: 2->2) must match source weights and biases exactly.
+    src_w = source.recognizer.head.fc.weight
+    src_b = source.recognizer.head.fc.bias
+    tgt_w = target.recognizer.head.fc.weight
+    tgt_b = target.recognizer.head.fc.bias
+    torch.testing.assert_close(tgt_w[0], src_w[0], rtol=0, atol=0)
+    torch.testing.assert_close(tgt_w[4], src_w[1], rtol=0, atol=0)
+    torch.testing.assert_close(tgt_w[2], src_w[2], rtol=0, atol=0)
+    assert float(tgt_b[0].detach()) == pytest.approx(1.75)
+    assert float(tgt_b[4].detach()) == pytest.approx(-0.2)
+    assert float(tgt_b[2].detach()) == pytest.approx(0.1)
+    # Unmapped character bias defaults to source non-blank median.
+    expected_median = float(src_b[1:].median().item())
+    assert float(tgt_b[1].detach()) == pytest.approx(expected_median)
+    assert float(tgt_b[3].detach()) == pytest.approx(expected_median)
+
+    real_midf = Path(__file__).resolve().parents[2] / "outputs/recognizer_selection/models/midf/model.safetensors"
+    real_charset = Path(__file__).resolve().parents[2] / "data/verified_manuscript_lines/splits/research_v1/charset_stage2_unified.json"
+    if real_midf.is_file() and real_charset.is_file():
+        charset_data = json.loads(real_charset.read_text(encoding="utf-8"))
+        id_to_char = {int(k): v for k, v in charset_data["id_to_char"].items()}
+        real_opts = {**tgt_options, "num_classes": len(id_to_char)}
+        real_model = build_model(real_opts)
+        initialize_from_checkpoint(real_model, real_midf, real_opts, id_to_char)
+        assert float(real_model.recognizer.head.fc.bias[0]) == pytest.approx(1.763468, abs=1e-4)
+
+
+def test_train_ema_and_backbone_lr_scale_resume(data_files, tmp_path):
+    from stage2_htr.train import build_optimizer_params
+
+    model = build_model({
+        "architecture": "ppocrv6", "variant": "tiny", "num_classes": 6,
+        "image_height": 64, "aux_mode": "orthographic", "use_gtc": True,
+    })
+    groups = build_optimizer_params(model, weight_decay=0.0005, backbone_lr_scale=0.4)
+    scales = {g["lr_scale"] for g in groups}
+    assert scales == {0.4, 1.0}
+
+    image, manifest, config, _ = data_files
+    train = manifest([
+        {"image_path": image(f"etr{i}.png", width=96, height=64).name, "text": t,
+         "width": 96, "height": 64, "document": "DOC_1"}
+        for i, t in enumerate(["कक", "ख", "क ख", "खक"])
+    ])
+    val = manifest([
+        {"image_path": image(f"eva{i}.png", width=96, height=64).name, "text": t,
+         "split": "val", "width": 96, "height": 64, "document": f"DOC_V{i}"}
+        for i, t in enumerate(["खख", "ख क"])
+    ], "val.csv")
+    data_cfg_path = config(train)
+    data_cfg = yaml.safe_load(data_cfg_path.read_text(encoding="utf-8"))
+    data_cfg["paths"].update(manifest_val=str(val), manifest_test=str(val))
+    data_cfg["dataset"].update(
+        invert_image=True, augment=True, aug_profile="scribe_v2",
+        descreen_halftone=True, pad_horizontal=16, width_stride=8,
+    )
+    data_cfg_path.write_text(yaml.safe_dump(data_cfg), encoding="utf-8")
+
+    train_cfg = tmp_path / "ppocr_ema.yaml"
+    train_cfg.write_text(yaml.safe_dump({
+        "architecture": "ppocrv6", "variant": "tiny", "aux_mode": "orthographic", "aux_weight": 0.3,
+        "use_gtc": True, "schedule": "cosine", "warmup_steps": 1, "min_lr": 0.00001, "amp": False,
+        "ema_decay": 0.9, "backbone_lr_scale": 0.4,
+        "seed": 42, "epochs": 1, "learning_rate": 0.001, "weight_decay": 0.0005,
+        "gradient_clip": 5.0, "width_bucket_batches": 2, "checkpoint_every_steps": 2, "log_every_steps": 1,
+    }), encoding="utf-8")
+
+    run_dir = tmp_path / "ppocr_ortho_v2_seed42"
+    old_threads = torch.get_num_threads()
+    try:
+        assert train_main([
+            "--config", str(train_cfg), "--data-config", str(data_cfg_path),
+            "--data-root", str(tmp_path), "--output-dir", str(run_dir),
+            "--device", "cpu", "--threads", "1", "--workers", "0", "--batch-size", "2",
+        ]) == 0
+        last_ckpt = torch.load(run_dir / "last.pt", map_location="cpu", weights_only=True)
+        best_ckpt = torch.load(run_dir / "best.pt", map_location="cpu", weights_only=True)
+        assert last_ckpt.get("ema_state_dict") is not None
+        assert best_ckpt["model_state_dict"]["recognizer.head.fc2.weight"].shape == (
+            last_ckpt["ema_state_dict"]["recognizer.head.fc2.weight"].shape
+        )
+        torch.testing.assert_close(
+            best_ckpt["model_state_dict"]["recognizer.head.fc2.weight"],
+            last_ckpt["ema_state_dict"]["recognizer.head.fc2.weight"],
+            rtol=0, atol=0,
+        )
+
+        # Resume into epoch 2 using saved EMA state.
+        assert train_main([
+            "--config", str(train_cfg), "--data-config", str(data_cfg_path),
+            "--data-root", str(tmp_path), "--output-dir", str(run_dir),
+            "--resume", str(run_dir / "last.pt"), "--epochs", "2",
+            "--device", "cpu", "--threads", "1", "--workers", "0", "--batch-size", "2",
+        ]) == 0
+    finally:
+        torch.set_num_threads(old_threads)
+

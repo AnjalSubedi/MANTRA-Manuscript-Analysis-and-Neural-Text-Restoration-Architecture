@@ -37,6 +37,13 @@ KERNELS = (
         "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_research_v1",
         "out_dir": PROJECT_ROOT / "outputs/stage2_htr/pulled_ppocr_real",
     },
+    {
+        "key": "ppocr_v2",
+        "label": "PP-OCRv6 Stage 2.4 Transfer + Regularized Fine-Tune (6 runs)",
+        "slug": "anjal12/mantra-stage-2-ppocrv6-transfer-v2",
+        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_transfer_v2",
+        "out_dir": PROJECT_ROOT / "outputs/stage2_htr/pulled_ppocr_v2",
+    },
 )
 
 

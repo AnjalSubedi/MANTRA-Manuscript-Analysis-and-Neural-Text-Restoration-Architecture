@@ -121,7 +121,7 @@ def evaluate(args):
     def _eval_compatible(d):
         return {
             k: v for k, v in d.items()
-            if k not in ("augment", "width_stride", "trust_manifest_dimensions", "descreen_halftone")
+            if k not in ("augment", "aug_profile", "width_stride", "trust_manifest_dimensions", "descreen_halftone")
         }
     if _eval_compatible(options) != _eval_compatible(checkpoint["data_options"]):
         raise ValueError("Input preprocessing differs from the checkpoint")
@@ -135,9 +135,10 @@ def evaluate(args):
     eval_options = {
         **options,
         "augment": False,
+        "aug_profile": "default",
         "width_stride": None,
         "trust_manifest_dimensions": False,
-        "descreen_halftone": bool(getattr(args, "descreen_halftone", False)),
+        "descreen_halftone": bool(options.get("descreen_halftone", False) or getattr(args, "descreen_halftone", False)),
     }
     dataset = HTRLineDataset(manifest, paths["charset_json"], project_root=args.data_root,
                              encode_labels=False, **eval_options)

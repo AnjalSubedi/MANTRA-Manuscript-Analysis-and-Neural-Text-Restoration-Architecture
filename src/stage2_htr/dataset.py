@@ -14,7 +14,7 @@ from PIL import Image
 import torch
 from torch.utils.data import Dataset
 
-from stage2_htr.augment import augment_line_tensor
+from stage2_htr.augment import VALID_AUG_PROFILES, augment_line_tensor
 from stage2_htr.transforms import preprocess_image
 
 logger = logging.getLogger(__name__)
@@ -122,6 +122,7 @@ class HTRLineDataset(Dataset):
         width_stride: int | None = None,
         trust_manifest_dimensions: bool = False,
         descreen_halftone: bool = False,
+        aug_profile: str = "default",
     ):
         super().__init__()
         self.image_height = image_height
@@ -132,8 +133,11 @@ class HTRLineDataset(Dataset):
         self.encode_labels = encode_labels
         self.pad_horizontal = pad_horizontal
         self.width_stride = width_stride
+        if aug_profile not in VALID_AUG_PROFILES:
+            raise ValueError(f"Unknown augmentation profile {aug_profile!r}; expected one of {VALID_AUG_PROFILES}")
         self.trust_manifest_dimensions = trust_manifest_dimensions
         self.descreen_halftone = descreen_halftone
+        self.aug_profile = aug_profile
         self.project_root = Path(project_root) if project_root else Path(__file__).resolve().parents[2]
         if image_height <= 0 or (max_width is not None and max_width <= 0):
             raise ValueError("image_height and max_width must be positive")
@@ -260,7 +264,7 @@ class HTRLineDataset(Dataset):
                 f"Image dimensions changed after width filtering: {image_path}"
             )
         if self.augment:
-            tensor = augment_line_tensor(tensor, invert=self.invert_image)
+            tensor = augment_line_tensor(tensor, invert=self.invert_image, profile=self.aug_profile)
 
         # Label encoding ------------------------------------------------
         label_ids = encode_text(text, self.char_to_id) if self.encode_labels else []

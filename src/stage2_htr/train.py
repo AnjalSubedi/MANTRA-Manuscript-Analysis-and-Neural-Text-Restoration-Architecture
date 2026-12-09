@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import contextmanager
+import copy
 from dataclasses import asdict, dataclass
 import gc
 import hashlib
@@ -85,6 +86,16 @@ def training_settings(path, epochs=None, *, seed=None):
     max_batch_width = settings.get("max_batch_width", None)
     if max_batch_width is not None and (type(max_batch_width) is not int or max_batch_width < 1):
         raise ValueError("max_batch_width must be null or a positive integer")
+    ema_decay = settings.get("ema_decay", 0.0)
+    if type(ema_decay) not in (int, float) or not math.isfinite(ema_decay) or not (0.0 <= float(ema_decay) < 1.0):
+        raise ValueError("ema_decay must be finite and in [0.0, 1.0)")
+    backbone_lr_scale = settings.get("backbone_lr_scale", 1.0)
+    if (
+        type(backbone_lr_scale) not in (int, float)
+        or not math.isfinite(backbone_lr_scale)
+        or not (0.0 < float(backbone_lr_scale) <= 1.0)
+    ):
+        raise ValueError("backbone_lr_scale must be finite and in (0.0, 1.0]")
     for name in int_keys:
         if type(settings.get(name)) is not int or settings[name] < 1:
             raise ValueError(f"{name} must be a positive integer")
@@ -215,24 +226,37 @@ def compute_step_lr(
     return base_lr
 
 
-def build_optimizer_params(model, weight_decay: float):
-    if weight_decay <= 0.0:
+def build_optimizer_params(model, weight_decay: float, backbone_lr_scale: float = 1.0):
+    if weight_decay <= 0.0 and backbone_lr_scale == 1.0:
         return model.parameters()
-    decay, no_decay, seen = [], [], set()
-    for module in model.modules():
-        for param in module.parameters(recurse=False):
-            if not param.requires_grad or id(param) in seen:
-                continue
-            seen.add(id(param))
-            if param.ndim < 2 or isinstance(module, torch.nn.Embedding):
-                no_decay.append(param)
-            else:
-                decay.append(param)
+    embedding_param_ids = {
+        id(param)
+        for module in model.modules()
+        if isinstance(module, torch.nn.Embedding)
+        for param in module.parameters(recurse=False)
+    }
+    buckets: dict[tuple[bool, bool], list[torch.nn.Parameter]] = {
+        (True, True): [],
+        (True, False): [],
+        (False, True): [],
+        (False, False): [],
+    }
+    seen = set()
+    for name, param in model.named_parameters():
+        if not param.requires_grad or id(param) in seen:
+            continue
+        seen.add(id(param))
+        is_backbone = name.startswith(("recognizer.backbone.", "cnn."))
+        use_decay = weight_decay > 0.0 and param.ndim >= 2 and id(param) not in embedding_param_ids
+        buckets[(is_backbone, use_decay)].append(param)
     groups = []
-    if decay:
-        groups.append({"params": decay, "weight_decay": weight_decay})
-    if no_decay:
-        groups.append({"params": no_decay, "weight_decay": 0.0})
+    for (is_backbone, use_decay), params in buckets.items():
+        if not params:
+            continue
+        group = {"params": params, "weight_decay": weight_decay if use_decay else 0.0}
+        if backbone_lr_scale != 1.0:
+            group["lr_scale"] = float(backbone_lr_scale) if is_backbone else 1.0
+        groups.append(group)
     return groups
 
 
@@ -247,9 +271,80 @@ def _classifier_keys(model_options: dict) -> tuple[str, str]:
     raise ValueError(f"Unsupported architecture: {arch!r}")
 
 
+def initialize_from_kraken_safetensors(model, path, model_options, id_to_char):
+    """Initialize a PP-OCRv6 model from a Kraken .safetensors checkpoint, remapping matching CTC rows."""
+    if model_options.get("architecture", "crnn") != "ppocrv6":
+        raise ValueError("Kraken .safetensors initialization is only supported for PP-OCRv6 models")
+    from safetensors import safe_open
+
+    with safe_open(str(path), framework="pt", device="cpu") as f:
+        raw_meta = (f.metadata() or {}).get("kraken_meta")
+        if not raw_meta:
+            raise ValueError("Missing 'kraken_meta' metadata in Kraken .safetensors file")
+        meta = json.loads(raw_meta)
+        if not isinstance(meta, dict) or not meta:
+            raise ValueError("Invalid 'kraken_meta' metadata in Kraken .safetensors file")
+        ident = next(iter(meta))
+        entry = meta[ident]
+        if entry.get("variant") != model_options.get("variant", "small"):
+            raise ValueError(
+                f"Kraken variant {entry.get('variant')!r} != target {model_options.get('variant', 'small')!r}"
+            )
+        if int(entry.get("height", -1)) != int(model_options["image_height"]):
+            raise ValueError(
+                f"Kraken height {entry.get('height')!r} != target {model_options['image_height']!r}"
+            )
+        prefix = f"{ident}.nn."
+        state = dict(model.state_dict())
+        head_w_key = f"{prefix}head.fc.weight"
+        head_b_key = f"{prefix}head.fc.bias"
+        all_keys = set(f.keys())
+        for key in sorted(all_keys):
+            if not key.startswith(prefix) or key in (head_w_key, head_b_key):
+                continue
+            target_key = f"recognizer.{key[len(prefix):]}"
+            if target_key not in state:
+                raise ValueError(f"Unmapped Kraken tensor key: {key}")
+            tensor = f.get_tensor(key)
+            if state[target_key].shape != tensor.shape:
+                raise ValueError(
+                    f"Shape mismatch for {target_key}: {tuple(tensor.shape)} vs {tuple(state[target_key].shape)}"
+                )
+            state[target_key] = tensor.clone()
+
+        if head_w_key in all_keys and head_b_key in all_keys:
+            src_w = f.get_tensor(head_w_key)
+            src_b = f.get_tensor(head_b_key)
+            tgt_w = state["recognizer.head.fc.weight"].clone()
+            tgt_b = state["recognizer.head.fc.bias"].clone()
+            if tgt_w.shape[1] != src_w.shape[1]:
+                raise ValueError(f"Head feature dim mismatch: {src_w.shape[1]} vs {tgt_w.shape[1]}")
+            tgt_w[0].copy_(src_w[0])
+            tgt_b[0].copy_(src_b[0])
+            if src_b.numel() > 1 and tgt_b.numel() > 1:
+                # Keep unmapped target classes calibrated relative to blank bias rather than zero.
+                tgt_b[1:].fill_(float(src_b[1:].median().item()))
+            char_to_target = {ch: int(cid) for cid, ch in id_to_char.items() if int(cid) > 0}
+            for ch, src_ids in entry.get("codec", {}).items():
+                if not src_ids or ch not in char_to_target:
+                    continue
+                src_id = int(src_ids[0])
+                tgt_id = char_to_target[ch]
+                if 0 <= src_id < src_w.shape[0] and 0 <= tgt_id < tgt_w.shape[0]:
+                    tgt_w[tgt_id].copy_(src_w[src_id])
+                    tgt_b[tgt_id].copy_(src_b[src_id])
+            state["recognizer.head.fc.weight"] = tgt_w
+            state["recognizer.head.fc.bias"] = tgt_b
+
+    model.load_state_dict(state, strict=True)
+    return file_sha256(path)
+
+
 def initialize_from_checkpoint(model, path, model_options, id_to_char):
     """Load best weights, retaining initialized rows for newly appended characters
     and permitting auxiliary head changes during PP-OCRv6 fine-tuning."""
+    if Path(path).suffix.lower() == ".safetensors":
+        return initialize_from_kraken_safetensors(model, path, model_options, id_to_char)
     saved = torch.load(path, map_location="cpu", weights_only=True)
     if saved.get("format_version") != CHECKPOINT_VERSION or "id_to_char" not in saved:
         raise ValueError("--init-from expects a best.pt checkpoint")
@@ -428,7 +523,7 @@ def validate(model, loader, id_to_char, device, *, use_amp: bool = False):
 def run_training(args, settings, data_config, device):
     paths = data_config["paths"]
     dataset_args = dataset_options(data_config)
-    val_dataset_args = {**dataset_args, "augment": False, "width_stride": None}
+    val_dataset_args = {**dataset_args, "augment": False, "aug_profile": "default", "width_stride": None}
     datasets = {
         "train": HTRLineDataset(paths["manifest_train"], paths["charset_json"],
                                 project_root=str(args.data_root), **dataset_args),
@@ -482,6 +577,12 @@ def run_training(args, settings, data_config, device):
     max_batch_width = settings.get("max_batch_width", None)
     if max_batch_width is not None:
         schedule_extras["max_batch_width"] = max_batch_width
+    ema_decay = float(settings.get("ema_decay", 0.0))
+    backbone_lr_scale = float(settings.get("backbone_lr_scale", 1.0))
+    if ema_decay > 0.0:
+        schedule_extras["ema_decay"] = ema_decay
+    if backbone_lr_scale != 1.0:
+        schedule_extras["backbone_lr_scale"] = backbone_lr_scale
     contract = {
         "data_options": data_config["dataset"], "data_sha256": hashes, "line_counts": line_counts,
         "model_options": model_options, "batch_size": batch_size,
@@ -493,10 +594,13 @@ def run_training(args, settings, data_config, device):
     torch.manual_seed(settings["seed"])
     model = build_model(model_options).to(device)
     optimizer = torch.optim.AdamW(
-        build_optimizer_params(model, settings["weight_decay"]),
+        build_optimizer_params(model, settings["weight_decay"], backbone_lr_scale=backbone_lr_scale),
         lr=settings["learning_rate"],
         weight_decay=settings["weight_decay"],
     )
+    if backbone_lr_scale != 1.0:
+        for pg in optimizer.param_groups:
+            pg["lr"] = settings["learning_rate"] * pg.get("lr_scale", 1.0)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     progress, history, best = Progress(), [], None
     output = args.output_dir
@@ -524,6 +628,14 @@ def run_training(args, settings, data_config, device):
     elif args.init_from:
         initial_checkpoint_sha256 = initialize_from_checkpoint(model, args.init_from, model_options, train_data.id_to_char)
         print(f"Initialized from {args.init_from} with a fresh optimizer", flush=True)
+    ema_model = None
+    if ema_decay > 0.0:
+        ema_model = copy.deepcopy(model).to(device)
+        for p in ema_model.parameters():
+            p.requires_grad_(False)
+        ema_model.eval()
+        if args.resume and saved.get("ema_state_dict") is not None:
+            ema_model.load_state_dict(saved["ema_state_dict"])
 
     total_params = sum(p.numel() for p in model.parameters())
     infer_params = sum(
@@ -578,6 +690,7 @@ def run_training(args, settings, data_config, device):
         save_torch(output / "last.pt", {
             "format_version": CHECKPOINT_VERSION, "contract": contract,
             "model_state_dict": model.state_dict(), "optimizer_state_dict": optimizer.state_dict(),
+            "ema_state_dict": ema_model.state_dict() if ema_model is not None else None,
             "scaler_state_dict": scaler.state_dict() if use_amp else None,
             "progress": asdict(progress), "history": history, "best": best,
             "initial_checkpoint_sha256": initial_checkpoint_sha256,
@@ -618,9 +731,9 @@ def run_training(args, settings, data_config, device):
                     min_lr=min_lr,
                 )
                 for pg in optimizer.param_groups:
-                    pg["lr"] = step_lr
+                    pg["lr"] = step_lr * pg.get("lr_scale", 1.0)
             else:
-                step_lr = optimizer.param_groups[0]["lr"]
+                step_lr = settings["learning_rate"]
 
             optimizer.zero_grad(set_to_none=True)
             loss, _, _, breakdown = forward_loss(
@@ -636,14 +749,23 @@ def run_training(args, settings, data_config, device):
                 torch.nn.utils.clip_grad_norm_(
                     model.parameters(), settings["gradient_clip"], error_if_nonfinite=False,
                 )
+                old_scale = scaler.get_scale()
                 scaler.step(optimizer)
                 scaler.update()
+                step_applied = scaler.get_scale() >= old_scale
             else:
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(
                     model.parameters(), settings["gradient_clip"], error_if_nonfinite=True,
                 )
                 optimizer.step()
+                step_applied = True
+            if ema_model is not None and step_applied:
+                with torch.no_grad():
+                    for p_ema, p in zip(ema_model.parameters(), model.parameters()):
+                        p_ema.mul_(ema_decay).add_(p.detach(), alpha=1.0 - ema_decay)
+                    for b_ema, b in zip(ema_model.buffers(), model.buffers()):
+                        b_ema.copy_(b.detach())
             count = batch["images"].shape[0]
             progress.step += 1
             progress.batches_done += 1
@@ -697,7 +819,8 @@ def run_training(args, settings, data_config, device):
 
         if progress.batches_done < len(batches) or time_exhausted():
             break
-        result = validate(model, val_loader, val_data.id_to_char, device, use_amp=use_amp)
+        eval_model = ema_model if ema_model is not None else model
+        result = validate(eval_model, val_loader, val_data.id_to_char, device, use_amp=use_amp)
         gc.collect()
         training_loss = progress.loss_sum / progress.lines_seen
         history.append({"epoch": epoch, "step": progress.step, "train_loss": training_loss,
@@ -706,7 +829,7 @@ def run_training(args, settings, data_config, device):
         if improved:
             best = {"epoch": epoch, "validation_cer": result["cer"], "validation_loss": result["loss"],
                     "model_state_dict": {name: tensor.detach().to(device="cpu", copy=True)
-                                         for name, tensor in model.state_dict().items()}}
+                                         for name, tensor in eval_model.state_dict().items()}}
         macro_str = f", macro CER {result['manuscript_macro_cer']:.2%}" if result.get("manuscript_macro_cer") is not None else ""
         norm_str = f", norm CER {result['normalized_cer']:.2%}" if result.get("normalized_cer") is not None else ""
         exact_str = f", exact {result['exact_line_rate']:.2%}" if result.get("exact_line_rate") is not None else ""

@@ -11,6 +11,8 @@ import math
 import torch
 import torch.nn.functional as F
 
+VALID_AUG_PROFILES = ("default", "scribe_v2")
+
 _OPS: tuple[tuple[str, float], ...] = (
     ("affine", 0.35),
     ("morph", 0.25),
@@ -22,19 +24,44 @@ _OPS: tuple[tuple[str, float], ...] = (
     ("noise", 0.20),
 )
 
+_OPS_SCRIBE_V2: tuple[tuple[str, float], ...] = (
+    ("affine_scribe", 0.45),
+    ("morph", 0.30),
+    ("halftone_descreen", 0.25),
+    ("ink_fade_cols", 0.25),
+    ("show_through", 0.20),
+    ("ruling", 0.15),
+    ("shading", 0.30),
+    ("gamma", 0.30),
+    ("blur", 0.20),
+    ("noise", 0.20),
+)
+
+_BAYER_4X4 = (
+    (0, 8, 2, 10),
+    (12, 4, 14, 6),
+    (3, 11, 1, 9),
+    (15, 7, 13, 5),
+)
+
 
 def _u(lo: float, hi: float) -> float:
     return float(torch.empty(()).uniform_(lo, hi))
 
 
-def _op_affine(im: torch.Tensor) -> torch.Tensor:
+def _apply_affine(
+    im: torch.Tensor,
+    *,
+    sx: float,
+    sy: float,
+    shear_x: float,
+    tilt_y: float,
+    tx_px: float,
+    ty_px: float,
+) -> torch.Tensor:
     _, h, w = im.shape
-    sx = _u(0.96, 1.04)
-    sy = _u(0.94, 1.06)
-    shear_x = _u(-0.04, 0.04)
-    tilt_y = _u(-0.015, 0.015)
-    tx = _u(-4.0, 4.0) * (2.0 / max(w, 1))
-    ty = _u(-3.0, 3.0) * (2.0 / max(h, 1))
+    tx = tx_px * (2.0 / max(w, 1))
+    ty = ty_px * (2.0 / max(h, 1))
     theta = torch.tensor(
         [[[1.0 / sx, shear_x, tx], [tilt_y, 1.0 / sy, ty]]],
         dtype=im.dtype,
@@ -48,6 +75,30 @@ def _op_affine(im: torch.Tensor) -> torch.Tensor:
         padding_mode="zeros",
         align_corners=False,
     ).squeeze(0)
+
+
+def _op_affine(im: torch.Tensor) -> torch.Tensor:
+    return _apply_affine(
+        im,
+        sx=_u(0.96, 1.04),
+        sy=_u(0.94, 1.06),
+        shear_x=_u(-0.04, 0.04),
+        tilt_y=_u(-0.015, 0.015),
+        tx_px=_u(-4.0, 4.0),
+        ty_px=_u(-3.0, 3.0),
+    )
+
+
+def _op_affine_scribe(im: torch.Tensor) -> torch.Tensor:
+    return _apply_affine(
+        im,
+        sx=_u(0.86, 1.14),
+        sy=_u(0.90, 1.10),
+        shear_x=_u(-0.10, 0.10),
+        tilt_y=_u(-0.025, 0.025),
+        tx_px=_u(-6.0, 6.0),
+        ty_px=_u(-4.0, 4.0),
+    )
 
 
 def _op_morph(im: torch.Tensor) -> torch.Tensor:
@@ -108,15 +159,46 @@ def _op_noise(im: torch.Tensor) -> torch.Tensor:
     return im + torch.randn_like(im) * _u(0.01, 0.03)
 
 
+def _op_halftone_descreen(im: torch.Tensor) -> torch.Tensor:
+    _, h, w = im.shape
+    bayer = (torch.tensor(_BAYER_4X4, dtype=im.dtype, device=im.device) + 0.5) / 16.0
+    tiled = bayer.repeat((h + 3) // 4, (w + 3) // 4)[:h, :w].unsqueeze(0)
+    paper = (1.0 - im).clamp(0.0, 1.0)
+    halftone_ink = (paper <= tiled).to(im.dtype)
+    descreened = F.avg_pool2d(halftone_ink.unsqueeze(0), 3, stride=1, padding=1).squeeze(0)
+    return im + _u(0.45, 0.85) * (descreened - im)
+
+
+def _op_ink_fade_cols(im: torch.Tensor) -> torch.Tensor:
+    _, _, w = im.shape
+    xs = torch.arange(w, dtype=im.dtype, device=im.device)
+    attenuation = torch.ones_like(xs)
+    for _ in range(int(torch.randint(1, 4, (1,)).item())):
+        center = _u(0.0, max(w - 1, 1))
+        sigma = _u(max(w * 0.02, 4.0), max(w * 0.10, 12.0))
+        fade = _u(0.35, 0.70)
+        band = torch.exp(-0.5 * ((xs - center) / sigma) ** 2)
+        attenuation = attenuation * (1.0 - fade * band)
+    return im * attenuation.view(1, 1, w)
+
+
 _OP_FUNCS = {
     "affine": _op_affine,
+    "affine_scribe": _op_affine_scribe,
     "morph": _op_morph,
+    "halftone_descreen": _op_halftone_descreen,
+    "ink_fade_cols": _op_ink_fade_cols,
     "show_through": _op_show_through,
     "ruling": _op_ruling,
     "shading": _op_shading,
     "gamma": _op_gamma,
     "blur": _op_blur,
     "noise": _op_noise,
+}
+
+_PROFILE_OPS = {
+    "default": _OPS,
+    "scribe_v2": _OPS_SCRIBE_V2,
 }
 
 
@@ -126,11 +208,14 @@ def augment_line_tensor(
     invert: bool = False,
     p: float = 0.75,
     max_ops: int = 3,
+    profile: str = "default",
 ) -> torch.Tensor:
     """Apply up to ``max_ops`` gentle historical-document augmentations to a `[1, H, W]` line tensor."""
+    if profile not in _PROFILE_OPS:
+        raise ValueError(f"Unknown augmentation profile {profile!r}; expected one of {VALID_AUG_PROFILES}")
     if torch.rand(()) >= p:
         return tensor
-    chosen = [name for name, prob in _OPS if prob > 0.0 and torch.rand(()) < prob]
+    chosen = [name for name, prob in _PROFILE_OPS[profile] if prob > 0.0 and torch.rand(()) < prob]
     if not chosen:
         return tensor
     if len(chosen) > max_ops:
