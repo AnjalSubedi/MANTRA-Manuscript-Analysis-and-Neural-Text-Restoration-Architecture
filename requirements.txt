@@ -7,3 +7,5 @@ PyYAML==6.0.3
 playwright==1.58.0
 opencv-python==4.13.0.90
 fonttools==4.58.2
+scipy==1.16.0
+safetensors==0.7.0

@@ -499,7 +499,7 @@ def test_initialize_from_kraken_safetensors(tmp_path):
         real_opts = {**tgt_options, "num_classes": len(id_to_char)}
         real_model = build_model(real_opts)
         initialize_from_checkpoint(real_model, real_midf, real_opts, id_to_char)
-        assert float(real_model.recognizer.head.fc.bias[0]) == pytest.approx(1.763468, abs=1e-4)
+        assert float(real_model.recognizer.head.fc.bias[0].detach()) == pytest.approx(1.763468, abs=1e-4)
 
 
 def test_train_ema_and_backbone_lr_scale_resume(data_files, tmp_path):
