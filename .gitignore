@@ -47,6 +47,7 @@ checkpoints/
 *.pth
 *.ckpt
 *.onnx
+*.safetensors
 
 # Scratch & editor files
 scratch/

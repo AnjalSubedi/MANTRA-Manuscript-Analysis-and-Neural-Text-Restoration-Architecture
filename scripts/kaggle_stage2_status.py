@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -40,20 +41,37 @@ KERNELS = (
     {
         "key": "ppocr_v2",
         "label": "PP-OCRv6 Stage 2.4 Transfer + Regularized Fine-Tune (6 runs)",
-        "slug": "anjal12/mantra-stage-2-ppocrv6-transfer-v2",
-        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_transfer_v2",
+        "slug": "anjal12/mantra-stage-2-ppocrv6-transfer-v3",
+        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_transfer_v3",
         "out_dir": PROJECT_ROOT / "outputs/stage2_htr/pulled_ppocr_v2",
+    },
+    {
+        "key": "ppocr_v2_hero",
+        "label": "PP-OCRv6 Stage 2.4 Transfer + Regularized Fine-Tune [hero123499] (6 runs)",
+        "slug": "hero123499/mantra-stage-2-ppocrv6-transfer-v3",
+        "job_dir": PROJECT_ROOT / "outputs/stage2_htr/kaggle_jobs/ppocr_transfer_hero",
+        "out_dir": PROJECT_ROOT / "outputs/stage2_htr/pulled_ppocr_v2",
+        "kaggle_config_dir": Path.home() / ".kaggle/accounts/hero123499",
     },
 )
 
 
-def _query_status(slug: str) -> str:
+def _kaggle_env(kaggle_config_dir: Path | None) -> dict[str, str]:
+    if kaggle_config_dir is None:
+        return os.environ.copy()
+    return {**os.environ, "KAGGLE_CONFIG_DIR": str(kaggle_config_dir)}
+
+
+def _query_status(slug: str, *, kaggle_config_dir: Path | None = None) -> str:
+    if kaggle_config_dir is not None and not (kaggle_config_dir / "kaggle.json").is_file():
+        return "NOT_CONFIGURED"
     proc = subprocess.run(
         ["kaggle", "kernels", "status", slug],
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=_kaggle_env(kaggle_config_dir),
     )
     out = (proc.stdout + "\n" + proc.stderr).strip()
     m = re.search(r'status\s+"?([A-Z_]+)"?', out, re.IGNORECASE)
@@ -64,7 +82,9 @@ def _query_status(slug: str) -> str:
     return out.splitlines()[-1] if out else "UNKNOWN"
 
 
-def _pull_outputs(slug: str, dest: Path) -> bool:
+def _pull_outputs(slug: str, dest: Path, *, kaggle_config_dir: Path | None = None) -> bool:
+    if kaggle_config_dir is not None and not (kaggle_config_dir / "kaggle.json").is_file():
+        return False
     dest.mkdir(parents=True, exist_ok=True)
     proc = subprocess.run(
         ["kaggle", "kernels", "output", slug, "-p", str(dest), "-o"],
@@ -72,6 +92,7 @@ def _pull_outputs(slug: str, dest: Path) -> bool:
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=_kaggle_env(kaggle_config_dir),
     )
     print(f"Pulled {slug} -> {dest} (exit={proc.returncode})", flush=True)
     if proc.stdout.strip():
@@ -112,18 +133,19 @@ def main(argv=None) -> int:
     statuses = {}
     print("=== MANTRA Stage 2 Kaggle GPU Monitor ===", flush=True)
     for k in KERNELS:
-        st = _query_status(k["slug"])
+        cfg_dir = k.get("kaggle_config_dir")
+        st = _query_status(k["slug"], kaggle_config_dir=cfg_dir)
         statuses[k["key"]] = st
         url = f"https://www.kaggle.com/code/{k['slug']}"
-        print(f"  [{st:12s}] {k['label']}\n                 Live Logs: {url}", flush=True)
+        print(f"  [{st:14s}] {k['label']}\n                   Live Logs: {url}", flush=True)
 
         already_complete = any(k["out_dir"].rglob("suite_summary.json")) if k["out_dir"].exists() else False
         should_pull = (
             (args.pull and ("ERROR" in st or ("COMPLETE" in st and (args.force_pull or not already_complete))))
-            or (args.pull_all and st != "NOT_LAUNCHED")
+            or (args.pull_all and st not in ("NOT_LAUNCHED", "NOT_CONFIGURED"))
         )
         if should_pull:
-            _pull_outputs(k["slug"], k["out_dir"])
+            _pull_outputs(k["slug"], k["out_dir"], kaggle_config_dir=cfg_dir)
 
     if args.advance and "COMPLETE" in statuses["synth"] and statuses["ppocr_real"] == "NOT_LAUNCHED":
         ppocr_job = next(k for k in KERNELS if k["key"] == "ppocr_real")

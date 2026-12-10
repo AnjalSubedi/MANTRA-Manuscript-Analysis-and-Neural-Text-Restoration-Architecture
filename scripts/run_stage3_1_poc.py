@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import base64
 from dataclasses import asdict
 import html
@@ -55,12 +56,13 @@ CONFUSABLE_MAP = {
 
 
 @torch.inference_mode()
-def load_or_compute_val_cache() -> dict:
-    if CACHE_PATH.is_file():
-        print(f"Loading cached val logits from {CACHE_PATH}", flush=True)
-        return torch.load(CACHE_PATH, map_location="cpu", weights_only=False)
+def load_or_compute_val_cache(arm: str = "ppocr_sanskrit_ortho") -> dict:
+    cache_path = OUT_DIR / ("val_cache/val_logits.pt" if arm == "ppocr_ortho" else f"val_cache/val_logits_{arm}.pt")
+    if cache_path.is_file():
+        print(f"Loading cached val logits from {cache_path}", flush=True)
+        return torch.load(cache_path, map_location="cpu", weights_only=False)
 
-    CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
     config = load_data_config(DATA_CONFIG, project_root=PROJECT_ROOT)
     val_manifest = Path(config["paths"]["manifest_val"])
     opts = dict(dataset_options(config))
@@ -81,10 +83,16 @@ def load_or_compute_val_cache() -> dict:
     batches = bucket_batches(widths, 16, 16 * 32)
     loader = make_dataloader(ds, config, batch_size=1, batch_sampler=batches, pin_memory=False, num_workers=0)
 
-    seed_ckpts = {
-        s: PROJECT_ROOT / f"outputs/stage2_htr/pulled_ppocr_real/ppocr_research_v1/ppocr_ortho_seed{s}/best.pt"
-        for s in (42, 43, 44)
-    }
+    if arm == "ppocr_sanskrit_ortho":
+        seed_ckpts = {
+            s: PROJECT_ROOT / f"outputs/stage2_htr/pulled_ppocr_v2/ppocr_transfer_v2/{arm}_seed{s}/best.pt"
+            for s in (42, 43, 44)
+        }
+    else:
+        seed_ckpts = {
+            s: PROJECT_ROOT / f"outputs/stage2_htr/pulled_ppocr_real/ppocr_research_v1/{arm}_seed{s}/best.pt"
+            for s in (42, 43, 44)
+        }
 
     lines_meta = []
     logits_by_seed: dict[int, list[torch.Tensor]] = {}
@@ -128,8 +136,8 @@ def load_or_compute_val_cache() -> dict:
         "lines_meta": lines_meta,
         "logits_by_seed": logits_by_seed,
     }
-    torch.save(payload, CACHE_PATH)
-    print(f"Saved val cache to {CACHE_PATH}", flush=True)
+    torch.save(payload, cache_path)
+    print(f"Saved val cache to {cache_path}", flush=True)
     return payload
 
 
@@ -255,10 +263,15 @@ def _img_data_uri(rel_path: str) -> str:
     return f"data:image/png;base64,{b64}"
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--arm", choices=("ppocr_sanskrit_ortho", "ppocr_ortho"), default="ppocr_sanskrit_ortho")
+    args = parser.parse_args(argv)
+    arm = args.arm
+
     torch.set_num_threads(max(4, os.cpu_count() or 4))
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    cache = load_or_compute_val_cache()
+    cache = load_or_compute_val_cache(arm)
     id_to_char = cache["id_to_char"]
     char_to_id = cache["char_to_id"]
     lines_meta = cache["lines_meta"]
@@ -470,6 +483,7 @@ def main() -> int:
             stream.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
     results = {
+        "arm": arm,
         "val_lines": n_lines,
         "val_documents": len({m["document"] for m in lines_meta}),
         "total_ref_chars": total_ref_chars,
@@ -502,14 +516,14 @@ def main() -> int:
     md = [
         "# MANTRA Stage 3.1 PoC Results (Strictly on `val.csv`)",
         "",
-        f"Evaluated on `{n_lines}` validation lines (`{total_ref_chars:,}` chars) across `{results['val_documents']}` manuscripts using frozen `ppocr_ortho` (3 seeds `42/43/44` + train-only 5-gram LM, `beam_width=16`, `n_best=5`). **`test_unexposed` remains completely untouched.**",
+        f"Evaluated on `{n_lines}` validation lines (`{total_ref_chars:,}` chars) across `{results['val_documents']}` manuscripts using frozen `{arm}` (3 seeds `42/43/44` + train-only 5-gram LM, `beam_width=16`, `n_best=5`). **`test_unexposed` remains completely untouched.**",
         "",
         "## 1. Candidate Oracle Ceiling (`val.csv`)",
         "",
         "| Decoding Stage | Total Edits | Val CER | Edits Saved vs. Top-1 |",
         "| --- | ---: | ---: | ---: |",
-        f"| Single-Seed Top-1 (`ppocr_ortho_seed42`) | {o['seed42_top1_edits']:,} | {o['seed42_top1_cer']:.2%} | — |",
-        f"| 3-Seed Ensemble Top-1 (`ppocr_ortho_ens`) | {o['ensemble_top1_edits']:,} | {o['ensemble_top1_cer']:.2%} | {o['seed42_top1_edits'] - o['ensemble_top1_edits']:+,} |",
+        f"| Single-Seed Top-1 (`{arm}_seed42`) | {o['seed42_top1_edits']:,} | {o['seed42_top1_cer']:.2%} | — |",
+        f"| 3-Seed Ensemble Top-1 (`{arm}_ens`) | {o['ensemble_top1_edits']:,} | {o['ensemble_top1_cer']:.2%} | {o['seed42_top1_edits'] - o['ensemble_top1_edits']:+,} |",
         f"| Top-5 Whole-Line Oracle | {o['ensemble_top5_whole_line_oracle_edits']:,} | {o['ensemble_top5_whole_line_oracle_cer']:.2%} | {o['ensemble_top1_edits'] - o['ensemble_top5_whole_line_oracle_edits']:+,} (vs. ens) |",
         f"| **Disputed *Akṣara*-Span Stitched Oracle** (`{o['total_disputed_spans']}` spans across `{o['lines_with_disputed_spans']}` lines) | **{o['disputed_akshara_span_oracle_edits']:,}** | **{o['disputed_akshara_span_oracle_cer']:.2%}** | **{o['ensemble_top1_edits'] - o['disputed_akshara_span_oracle_edits']:+,}** (vs. ens) |",
         "",
@@ -582,7 +596,7 @@ def main() -> int:
 <body>
 <div class="wrap">
   <h1>MANTRA Stage 3.1 PoC — Uncertainty Triage &amp; CTC Visual Span Verifier</h1>
-  <p style="color:#475569;margin-top:4px;">Strictly evaluated on locked <code>val.csv</code> (<strong>{n_lines}</strong> lines across <strong>{results['val_documents']}</strong> manuscripts) using frozen <code>ppocr_ortho</code> + train-only 5-gram LM. Held-out <code>test_unexposed</code> remains untouched.</p>
+  <p style="color:#475569;margin-top:4px;">Strictly evaluated on locked <code>val.csv</code> (<strong>{n_lines}</strong> lines across <strong>{results['val_documents']}</strong> manuscripts) using frozen <code>{html.escape(arm)}</code> + train-only 5-gram LM. Held-out <code>test_unexposed</code> remains untouched.</p>
 
   <div class="grid">
     <div class="card"><div class="kpi">{o['ensemble_top1_cer']:.2%} → {o['disputed_akshara_span_oracle_cer']:.2%}</div><div class="lbl">Top-1 Ens → Stitched Akṣara-Span Oracle CER ({o['ensemble_top1_edits'] - o['disputed_akshara_span_oracle_edits']} edits recoverable)</div></div>
